@@ -48,12 +48,12 @@ h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif}
 #orbhp{left:12px} #orbhp .fill{background:linear-gradient(180deg,#ff6b5e,#a31212)}
 #orbmp{right:12px} #orbmp .fill{background:linear-gradient(180deg,#6bb2ff,#123a9e)}
 .orb .lbl{position:absolute;top:5px;left:0;right:0;text-align:center;font-size:9px;letter-spacing:.15em;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000}
-/* Buff / pet strip */
-#petbar{position:absolute;left:112px;bottom:calc(16px + var(--bottom-pad));background:var(--panel);border:1px solid var(--bronze-dim);
-  border-radius:8px;padding:5px 9px;font-size:12px;display:none}
+/* Buff / pet strip — sits above the HP orb, clear of the spell bar */
+#petbar{position:absolute;left:12px;bottom:calc(110px + var(--bottom-pad));background:var(--panel);border:1px solid var(--bronze-dim);
+  border-radius:8px;padding:5px 9px;font-size:12px;display:none;max-width:min(300px,60vw)}
 #petbar b{color:var(--bronze)}
-/* Spell bar */
-#spellbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + var(--bottom-pad));display:flex;gap:6px}
+/* Spell bar — bottom dock: one row with the HP/MP orbs */
+#spellbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(26px + var(--bottom-pad));display:flex;gap:6px}
 .spellslot{width:52px;height:52px;border-radius:10px;background:var(--panel);border:2px solid var(--bronze-dim);color:var(--ink);
   position:relative;padding:2px;font-size:10px;line-height:1.15;font-weight:700}
 .spellslot.sel{border-color:var(--gold);box-shadow:0 0 10px rgba(255,211,77,.45)}
@@ -62,11 +62,11 @@ h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif}
 .spellslot .key{position:absolute;top:-7px;left:-5px;background:#000;border:1px solid var(--bronze-dim);border-radius:4px;font-size:9px;padding:0 3px;color:var(--bronze)}
 .spellslot .ic{font-size:19px;display:block;line-height:1.1}
 /* Touch controls */
-#stick{position:absolute;left:118px;bottom:calc(104px + var(--bottom-pad));width:124px;height:124px;border-radius:50%;
+#stick{position:absolute;left:10px;bottom:calc(112px + var(--bottom-pad));width:124px;height:124px;border-radius:50%;
   background:rgba(20,16,30,.35);border:2px solid rgba(201,151,63,.5);display:none;pointer-events:auto}
 #stickKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;transform:translate(-50%,-50%);
   background:radial-gradient(circle at 35% 30%,#4a3f66,#241d38);border:2px solid var(--bronze)}
-#touchBtns{position:absolute;right:112px;bottom:calc(100px + var(--bottom-pad));display:none;gap:10px;align-items:flex-end;pointer-events:auto}
+#touchBtns{position:absolute;right:10px;bottom:calc(112px + var(--bottom-pad));display:none;gap:10px;align-items:flex-end;pointer-events:auto}
 .tbtn{border-radius:50%;border:2px solid var(--bronze-dim);background:rgba(24,19,36,.78);color:var(--ink);font-weight:800;
   display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(0,0,0,.5)}
 .tbtn:active{border-color:var(--gold)}
@@ -75,8 +75,11 @@ h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif}
 #btnPotion{width:60px;height:60px;font-size:19px}
 .tbtn small{font-size:9px;font-weight:700;letter-spacing:.05em}
 body.touch #stick,body.touch #touchBtns{display:flex}
-body.touch #spellbar{bottom:calc(196px + var(--bottom-pad))}
-#interactBtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(76px + var(--bottom-pad));display:none;
+/* Touch: spells stay in the bottom dock, in line with the orbs — never mid-screen */
+body.touch #spellbar{bottom:calc(26px + var(--bottom-pad))}
+/* Touch: pet strip moves above the joystick so the two never overlap */
+body.touch #petbar{left:10px;bottom:calc(246px + var(--bottom-pad))}
+#interactBtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(90px + var(--bottom-pad));display:none;
   background:linear-gradient(180deg,#3d2f14,#241a08);border:2px solid var(--bronze);color:var(--gold);border-radius:10px;
   padding:10px 22px;font-size:15px;font-weight:800;box-shadow:0 4px 16px rgba(0,0,0,.6)}
 #minimapWrap{position:absolute;right:10px;top:64px;background:var(--panel);border:1px solid var(--bronze-dim);border-radius:8px;padding:5px;text-align:center}
@@ -145,6 +148,41 @@ label.ck input{width:20px;height:20px;accent-color:var(--bronze)}
 #startScreen .btn{width:100%;margin-top:9px;padding:13px;font-size:16px}
 #rotateHint{position:fixed;inset:0;z-index:40;background:#07060c;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:17px;line-height:1.5}
 @media(orientation:portrait) and (max-width:640px) and (pointer:coarse){ #rotateHint{display:flex} }
+/* ---------- Mobile landscape HUD: separate zones, nothing overlaps, centre stays clear ----------
+   Top-left: quest · top-centre: XP + boss bar · top-right: minimap alone in its corner,
+   with the stat/menu row kept left of it · bottom dock (one row): HP orb — spells — MP orb ·
+   directly above the dock, hugging the edges: joystick (left) and action buttons (right). */
+@media(orientation:landscape) and (max-height:540px){
+  .topbar{padding:6px 8px;padding-right:118px}
+  .questbox{max-width:36vw;padding:5px 9px}
+  .questbox .ch{font-size:10px}
+  .questbox .qt{font-size:12.5px}
+  .questbox .qo{font-size:11px}
+  .topright{gap:4px}
+  .statpill{padding:4px 7px;font-size:11.5px}
+  .iconbtn{padding:4px 8px;font-size:11.5px;min-height:30px}
+  #xpwrap{width:min(240px,24vw);height:12px}
+  #xplabel{font-size:9px;line-height:12px}
+  #bossbar{top:68px;width:min(430px,44vw)}
+  #bossbar .bn{font-size:14px}
+  #minimapWrap{top:6px;right:8px;padding:4px}
+  #minimap{width:92px;height:92px}
+  .orb{width:74px;height:74px;bottom:calc(8px + var(--bottom-pad));border-width:2px}
+  .orb .num{font-size:12px}
+  #orbhp{left:8px} #orbmp{right:8px}
+  #spellbar{bottom:calc(15px + var(--bottom-pad));gap:5px}
+  body.touch #spellbar{bottom:calc(15px + var(--bottom-pad))}
+  .spellslot{width:46px;height:46px;font-size:9px}
+  .spellslot .ic{font-size:16px}
+  #stick{width:104px;height:104px;left:10px;bottom:calc(90px + var(--bottom-pad))}
+  #stickKnob{width:46px;height:46px}
+  #touchBtns{right:10px;bottom:calc(90px + var(--bottom-pad));gap:8px}
+  #btnFire{width:72px;height:72px;font-size:23px}
+  #btnDodge,#btnPotion{width:54px;height:54px;font-size:17px}
+  body.touch #petbar{bottom:calc(204px + var(--bottom-pad))}
+  #interactBtn{bottom:calc(84px + var(--bottom-pad));padding:8px 18px;font-size:14px}
+  #toast{top:110px}
+}
 .small{font-size:12px;color:var(--ink-dim)}
 .warn{color:#ff9a8a}
 </style>
