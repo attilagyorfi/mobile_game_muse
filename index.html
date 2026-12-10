@@ -139,6 +139,8 @@ label.ck input{width:20px;height:20px;accent-color:var(--bronze)}
 .dialogue{font-size:15px;line-height:1.55;color:var(--ink);background:rgba(0,0,0,.3);border-radius:8px;padding:12px 14px;border:1px solid rgba(201,151,63,.2)}
 .epicard{border:1px solid var(--bronze-dim);border-radius:10px;padding:14px;margin-top:10px;background:rgba(0,0,0,.3)}
 .epicard h3{margin-top:0}
+.guildcard{border-width:2px;text-align:left}
+.guild-portrait{display:block;width:100%;height:auto;aspect-ratio:2/1;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:#0a0812;margin-bottom:8px}
 .kbd{background:#000;border:1px solid var(--bronze-dim);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:12px;color:var(--bronze)}
 #startScreen{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#241a3d 0%,#0a0814 62%,#050409 100%);padding:14px}
 #startScreen .panel{text-align:center;max-width:560px}
@@ -347,29 +349,93 @@ const PET_TYPES = [
   {id:"owl",   name:"Rúnabagoly",   icon:"🦉", role:"Mágikus / támogató", price:2000, color:"#7ab5e2", desc:"Mágikus lövedékek. Aura: +12% mana-visszatöltés."},
   {id:"golem", name:"Kőgólem",      icon:"🗿", role:"Védelmező / tank", price:2500, color:"#9a9a8a", desc:"Magára vonja a figyelmet. Aura: +12% páncél."}
 ];
-// Starter companion: Parazs, the Fire Fox — with the hero from the prologue, in her own companion slot,
-// separate from the level-10 pet bought from Mira.
-const FOX_TYPE = {id:"fox", name:"Parázs, a Tűzróka", shortName:"Parázs", icon:"🦊", role:"Kezdő társ · tűz", color:"#ff7a2a",
-  desc:"Lángszőrű, izzó szemű tűzróka. Tűz aurája erősíti a tűzvarázslataidat, aktív képessége a Lángcsóva."};
-// Guilds chosen at the start of a new game. Each represents a human trait and grants a starter bonus + passive.
+
+// Starter companions: one per guild, with the hero from the very start in their own companion slot,
+// separate from the level-10 pet bought from Mira. Designs follow the guild reference art:
+// fire fox (Emberflame), black panther (Whispering Shadows), rune turtle (Stoneheart),
+// glowing deer (Lifeweaver), moon owl (Moonweaver) — all drawn procedurally on Canvas, no image files.
+const STARTER_TYPES = [
+  {id:"fox", guild:"ember", name:"Parázs, a Tűzróka", shortName:"Parázs", icon:"🦊", role:"Kezdő társ · tűz", color:"#ff7a2a", color2:"#ffd34d",
+   el:"fire", baseHp:55, baseDmg:8, followSpd:262, chaseSpd:245, auraTag:"🔥 tűz aura",
+   auraDesc:"Tűz aura: +10% tűzsebzés, és a közeli ellenségek lassan égnek.",
+   abilityName:"Lángcsóva", abilityDesc:"Aktív képesség: Lángcsóva — tűzgyűrű a róka körül.",
+   desc:"Lángszőrű, izzó szemű tűzróka a hamuból. Hűséges, bátor, a farka sosem alszik ki."},
+  {id:"panther", guild:"shadow", name:"Éjfél, az Árnyékpárduc", shortName:"Éjfél", icon:"🐈‍⬛", role:"Kezdő társ · árnyék", color:"#b45cff", color2:"#7a2fd0",
+   el:"void", baseHp:50, baseDmg:11, followSpd:288, chaseSpd:272, auraTag:"🌑 árnyék aura",
+   auraDesc:"Árnyék aura: +5% kritikus esély, amíg Éjfél él.",
+   abilityName:"Árnyékcsapás", abilityDesc:"Aktív képesség: Árnyékcsapás — gyors, kábító árnyékütés maga körül.",
+   desc:"Fekete párduc lila izzó szemekkel, lila ködben jár. Hangtalanul csap le, mielőtt észrevennéd."},
+  {id:"turtle", guild:"stone", name:"Bazalt, a Rúnateknős", shortName:"Bazalt", icon:"🐢", role:"Kezdő társ · kő / láva", color:"#ff8c3a", color2:"#c96a1e",
+   el:"fire", baseHp:125, baseDmg:6, followSpd:208, chaseSpd:190, auraTag:"🪨 kő aura",
+   auraDesc:"Kő aura: +10% páncél, amíg Bazalt él.",
+   abilityName:"Lávatörés", abilityDesc:"Aktív képesség: Lávatörés — kábító lávakitörés maga körül.",
+   desc:"Lángoló rúnákkal repedezett kőpáncélú teknős. Lassú, de rendíthetetlen — egy élő erőd."},
+  {id:"deer", guild:"life", name:"Harmat, a Fényzarvas", shortName:"Harmat", icon:"🦌", role:"Kezdő társ · természet", color:"#5ce68a", color2:"#2f9e5f",
+   el:"nature", baseHp:62, baseDmg:7, followSpd:272, chaseSpd:250, auraTag:"🌿 élet aura",
+   auraDesc:"Élet aura: lassan gyógyít téged és a második társadat is.",
+   abilityName:"Gyógyító Fény", abilityDesc:"Aktív képesség: Gyógyító Fény — visszaadja életerőd egy részét.",
+   desc:"Világító zöld szarvas levél-agancscsal. Léptei nyomán apró levelek és fény sarjad."},
+  {id:"moonowl", guild:"moon", name:"Luna, a Holdbagoly", shortName:"Luna", icon:"🦉", role:"Kezdő társ · hold", color:"#6bb2ff", color2:"#3b7de2",
+   el:"moon", baseHp:48, baseDmg:9, followSpd:278, chaseSpd:255, auraTag:"🌙 hold aura",
+   auraDesc:"Hold aura: gyorsabb mana-visszatöltés, amíg Luna él.",
+   abilityName:"Holdcsapás", abilityDesc:"Aktív képesség: Holdcsapás — kék holdfény-robbanás, manát is visszatölt.",
+   desc:"Világító kék bagoly, szemeiben holdfény. Csendben köröz körülötted, a hold nyelvén súg."}
+];
+const FOX_TYPE = STARTER_TYPES[0];
+function starterTypeForGuild(guildId){ const st=STARTER_TYPES.find(x=>x.guild===guildId); return st?st.id:"fox"; }
+function starterDef(){
+  if(G&&G.starter&&G.starter.type){ const st=STARTER_TYPES.find(x=>x.id===G.starter.type); if(st) return st; }
+  if(G&&G.guild){ const st=STARTER_TYPES.find(x=>x.guild===G.guild); if(st) return st; }
+  return STARTER_TYPES[0];
+}
+// Backward compatibility: old saves only know G.fox (the fire fox) and may already have a guild.
+// The starter companion keeps the fox's level / xp / upgrades, but its type follows the chosen guild.
+function ensureStarterCompanion(){
+  if(!G) return null;
+  if(!G.starter||typeof G.starter!=="object") G.starter={type:null,level:1,xp:0,upgradeAtk:0,upgradeHp:0,upgradeSpd:0};
+  const st=G.starter;
+  const isDefault=(st.level||1)===1&&!(st.xp>0)&&!(st.upgradeAtk>0)&&!(st.upgradeHp>0)&&!(st.upgradeSpd>0);
+  if(isDefault&&G.fox&&((G.fox.level||1)>1||(G.fox.xp||0)>0||(G.fox.upgradeAtk||0)>0||(G.fox.upgradeHp||0)>0||(G.fox.upgradeSpd||0)>0)){
+    st.level=G.fox.level||1; st.xp=G.fox.xp||0; st.upgradeAtk=G.fox.upgradeAtk||0; st.upgradeHp=G.fox.upgradeHp||0; st.upgradeSpd=G.fox.upgradeSpd||0;
+  }
+  if(G.guild) st.type=starterTypeForGuild(G.guild);
+  G.guildDesignV=2;
+  return starterDef();
+}
+function syncFoxMirror(){
+  if(G&&G.starter&&G.starter.type) G.fox={level:G.starter.level||1,xp:G.starter.xp||0,upgradeAtk:G.starter.upgradeAtk||0,upgradeHp:G.starter.upgradeHp||0,upgradeSpd:G.starter.upgradeSpd||0};
+}
+// Guilds chosen at the start of a new game. Each represents a human trait, grants a starter bonus + passive,
+// and carries its own hero design (palette), spell colour and starter companion — after the reference art.
 const GUILDS = [
-  {id:"ember",  name:"Parázsláng Rend",        trait:"Bátorság",    icon:"🔥", bonus:"+25% tűzsebzés, +10% támadás",
-   desc:"Akik sosem hátrálnak meg. A Parázsláng lovagjai a tűzben edződtek: varázslataik vadabbul égnek, ütéseik bátrabban csapnak le.",
+  {id:"ember",  name:"Parázsláng Rend",        trait:"Bátorság",    icon:"🔥", companionId:"fox", spellLabel:"narancs tűz",
+   palette:{cloak:"#1d1830", inner:"#171226", hood:"#221b38", trim:"#c9973f", eye:"#ffb35c", spell:"#ff7a1a", spellLight:"#ffd34d", skin:"#caa27a"},
+   bonus:"+25% tűzsebzés, +10% támadás",
+   desc:"Csuklyás tűzvarázsló sötét köpenyben, arany rúnákkal és izzó narancs szemekkel — mind a négy kezében tűz lobog, felette lángoló rúnaörvény forog. Akik sosem hátrálnak meg: varázslataik vadabbul égnek, ütéseik bátrabban csapnak le.",
    passive:"Passzív — Lángszív: a tűzvarázslatok +25% sebzést okoznak, minden támadásod +10%-kal erősebb."},
-  {id:"moon",   name:"Holdszövő Rend",         trait:"Bölcsesség",  icon:"🌙", bonus:"+25% mana, +8% varázslaterő",
-   desc:"A Holdszövők az éjszaka csendjében szövik a mágiát. Mélyebb manakútjukból hosszabb és erősebb varázslatokra telik.",
-   passive:"Passzív — Holdfény-kút: +25% maximális mana és +8% varázslaterő minden varázslatra."},
-  {id:"shadow", name:"Suttogó Árnyak Rendje",  trait:"Ravaszság",   icon:"🗡️", bonus:"+8% kritikus esély, +12% kitérés",
-   desc:"Az Árnyak suttogva járnak, és mindig egy lépéssel a csapás előtt járnak. Gyakrabban találnak gyenge pontot — és gyakrabban térnek ki.",
+  {id:"shadow", name:"Suttogó Árnyak Rendje",  trait:"Ravaszság",   icon:"🗡️", companionId:"panther", spellLabel:"lila árnyék",
+   palette:{cloak:"#251636", inner:"#190f28", hood:"#2f1b4d", trim:"#c07dff", eye:"#e6b3ff", spell:"#a64dff", spellLight:"#d9a5ff", skin:"#c4b2d9"},
+   bonus:"+8% kritikus esély, +12% kitérés",
+   desc:"Lila csuklyás, maszkos alak, mind a négy kezében ívelt tőrrel és lila energiával, feje fölött lila rúnaörvény, körülötte lila köd. Az Árnyak suttogva járnak, és mindig egy lépéssel a csapás előtt járnak: gyakrabban találnak gyenge pontot — és gyakrabban térnek ki.",
    passive:"Passzív — Árnylépés: +8% kritikus esély, és 12% eséllyel teljesen kitérsz a feléd tartó sebzés elől."},
-  {id:"stone",  name:"Kőszív Rend",            trait:"Kitartás",    icon:"🪨", bonus:"+20% életerő, +25% védelem",
-   desc:"A Kőszívek rendíthetetlenek, mint a hegy. Többet bírnak, páncéljuk vastagabb — ők tartanak ki a legtovább a csatatéren.",
+  {id:"stone",  name:"Kőszív Rend",            trait:"Kitartás",    icon:"🪨", companionId:"turtle", spellLabel:"narancs-tűz (láva)",
+   palette:{cloak:"#3f3b38", inner:"#2b2926", hood:"#4c4741", trim:"#ff8c3a", eye:"#ffb35c", spell:"#ff7a1a", spellLight:"#ffc46b", skin:"#b09a7d"},
+   bonus:"+20% életerő, +25% védelem",
+   desc:"Nehéz páncélos, csuklyás harcos-varázsló: repedezett kőpáncélján lávavonalak izzanak, felette narancs-tűz rúnaörvény kavarog. A Kőszívek rendíthetetlenek, mint a hegy — ők tartanak ki a legtovább a csatatéren.",
    passive:"Passzív — Kőszív: +20% maximális életerő és +25% páncél minden forrásból."},
-  {id:"life",   name:"Életfonó Rend",          trait:"Együttérzés", icon:"🌿", bonus:"+gyógyítás, társak +15% erő",
-   desc:"Az Életfonók másokért fonnak sorsot. Gyógyitalaik hatásosabbak, testük lassan regenerálódik, és társaik is erősebben harcolnak mellettük.",
-   passive:"Passzív — Életfonál: az italok +20 százalékponttal többet gyógyítanak, lassú élet-regeneráció, és mindkét társad +15% sebzést és életerőt kap."}
+  {id:"life",   name:"Életfonó Rend",          trait:"Együttérzés", icon:"🌿", companionId:"deer", spellLabel:"zöld természet",
+   palette:{cloak:"#1f422a", inner:"#173521", hood:"#285434", trim:"#9fe870", eye:"#b0ffc0", spell:"#3ae27a", spellLight:"#c0ffd8", skin:"#dcbd93"},
+   bonus:"+gyógyítás, társak +15% erő",
+   desc:"Zöld druida elf, akit levelek és indák fonnak körül, felette zöld rúnaörvény virágzik. Az Életfonók másokért fonnak sorsot: gyógyitalaik hatásosabbak, testük lassan regenerálódik, és társaik is erősebben harcolnak mellettük.",
+   passive:"Passzív — Életfonál: az italok +20 százalékponttal többet gyógyítanak, lassú élet-regeneráció, és mindkét társad +15% sebzést és életerőt kap."},
+  {id:"moon",   name:"Holdszövő Rend",         trait:"Bölcsesség",  icon:"🌙", companionId:"moonowl", spellLabel:"kék holdfény",
+   palette:{cloak:"#172a47", inner:"#101f36", hood:"#1e365c", trim:"#9fd0ff", eye:"#d6f0ff", spell:"#4d9fff", spellLight:"#cfeaff", skin:"#d3dce9"},
+   bonus:"+25% mana, +8% varázslaterő",
+   desc:"Kék holdmágus elf sötétkék köpenyben: felette kék-fehér rúnaörvény és holdsarló ragyog. A Holdszövők az éjszaka csendjében szövik a mágiát — mélyebb manakútjukból hosszabb és erősebb varázslatokra telik.",
+   passive:"Passzív — Holdfény-kút: +25% maximális mana és +8% varázslaterő minden varázslatra."}
 ];
 function guildDef(){ if(!G||!G.guild) return null; return GUILDS.find(g=>g.id===G.guild)||null; }
+function guildTheme(){ const g=guildDef(); return (g&&g.palette)?g.palette:GUILDS[0].palette; }
 const CHAPTERS = [
   { id:1, name:"Kies Puszta", roman:"I. fejezet", size:4800, ground:"#3d3222", ground2:"#4a3d28", accent:"#8a6f3f", fog:"#241c10",
     enemyPool:["imp","imp","brute","cultist"], boss:"malakor" },
@@ -411,7 +477,7 @@ const NPC_DEFS = {
     "Aldrik: Az égi jel, fiam… Azon az éjjelen jelent meg, amikor a rend kihalt. Te vagy az utolsó élő leszármazottjuk — négy kézzel születtél, ahogy a prófécia mondta.",
     "Aldrik: Malakor, a Dimenzió Hírnöke már a pusztát járja. Erősödj, gyűjts felszerelést, és ha készen állsz, a Rituális Tisztáson vár rád északkeleten."]},
   mira:{name:"Míra", title:"a bestiák őrzője", icon:"🦊", lines:[
-    "Míra: Parázs, a kis tűzróka már a prológus óta veled van — őt itt is fejlesztheted, és a Karakter panelen is. Ha elég erős leszel (10. szint), mellé, egy második társ-helyre is választhatsz egy hű állatot.",
+    "Míra: A céhed kezdő társa a játék eleje óta veled van — őt itt is fejlesztheted, és a Karakter panelen is. Ha elég erős leszel (10. szint), mellé, egy második társ-helyre is választhatsz egy hű állatot, a kezdő társad akkor is veled marad.",
     "Míra: Mindkét társad veled fejlődik, és ha elesnek, 15 másodperc múlva visszatérnek. Vigyázz rájuk!"]},
   alamahn:{name:"Alamahn", title:"a Kovács", icon:"⚒️", lines:[
     "Alamahn: Üdv, négykezű! Hozz alapanyagot, és én ütöm, amíg énekel. Szétszedem a felesleges cuccot, feljavítom a kedvenceidet, rúnaköveket is csiszolok.",
@@ -441,7 +507,9 @@ function defaultSave(){
     torment:false, riftsClosed:0,
     inventory:[], equipment:{weapon:null,armor:null,amulet:null,ring:null},
     guild:null, // chosen guild id (see GUILDS); null = not chosen yet (new game / migrated old save)
-    fox:{ level:1, xp:0, upgradeAtk:0, upgradeHp:0, upgradeSpd:0 }, // Parazs, the Fire Fox — starter companion, own slot
+    guildDesignV:2, // guild hero/companion design version (older saves migrate on load)
+    starter:{ type:null, level:1, xp:0, upgradeAtk:0, upgradeHp:0, upgradeSpd:0 }, // guild starter companion, own slot; type follows the guild
+    fox:{ level:1, xp:0, upgradeAtk:0, upgradeHp:0, upgradeSpd:0 }, // legacy mirror of the starter companion (backward-compatible saves)
     pet:null, // level-10 pet from Mira: {type, level, xp, awakened, upgradeAtk, upgradeHp, upgradeSpd}
     explored:{}, openedChests:{}, settings:{quality:"high", haptics:true, muted:false},
     statsTotal:{playSeconds:0}
@@ -459,6 +527,7 @@ function migrateSave(raw){
 }
 function saveGame(){
   if(!G) return;
+  syncFoxMirror();
   try{ localStorage.setItem(SAVE_KEY, JSON.stringify(G)); }catch(e){}
 }
 function loadGame(){
@@ -477,12 +546,13 @@ function equipBonus(){
 function maxHp(){ const b=equipBonus(); let hp=Math.floor(60 + (G.player.stats.vit+b.vit)*9 + G.player.level*6); if(G.guild==="stone") hp=Math.floor(hp*1.2); return hp; }
 function maxMp(){ const b=equipBonus(); let mp=Math.floor(30 + (G.player.stats.int+b.int)*4 + G.player.level*3); if(G.guild==="moon") mp=Math.floor(mp*1.25); return mp; }
 function baseDamage(){ const b=equipBonus(); let d=6 + G.player.stats.int*0.9 + b.dmg + G.player.stats.str*0.25; if(G.guild==="ember") d*=1.10; if(G.guild==="moon") d*=1.08; return d; }
-function armorVal(){ const b=equipBonus(); let a=G.player.stats.vit*0.4 + b.armor; if(petAura()==="armor") a*=1.12; if(G.guild==="stone") a=a*1.25+3; return a; }
+function armorVal(){ const b=equipBonus(); let a=G.player.stats.vit*0.4 + b.armor; if(petAura()==="armor") a*=1.12; if(starterAlive()&&starterDef().id==="turtle") a*=1.10; if(G.guild==="stone") a=a*1.25+3; return a; }
 function moveSpeed(){ const b=equipBonus(); let s=215 + G.player.stats.dex*1.1 + b.dex*0.8; if(hasLegend("swift")) s*=1.18; return s; }
 function hasLegend(id){ for(const s in G.equipment){ const it=G.equipment[s]; if(it&&it.legendId===id) return true; } return false; }
 function goldMult(){ return hasLegend("greed")?1.6:1; }
 function petAura(){ if(!W||!W.pet||W.pet.dead||!G.pet) return null; const t=PET_TYPES.find(p=>p.id===G.pet.type); return t?(t.id==="wolf"?"dmg":t.id==="owl"?"mana":"armor"):null; }
-function foxAlive(){ return !!(W&&W.fox&&!W.fox.dead); }
+function starterAlive(){ return !!(W&&W.starter&&!W.starter.dead&&G&&G.starter&&G.starter.type); }
+function foxAlive(){ return starterAlive()&&starterDef().id==="fox"; }
 function companionMul(){ return G&&G.guild==="life"?1.15:1; } // Lifeweavers strengthen both companions
 
 // ---------- Items ----------
@@ -574,7 +644,7 @@ function newRuntime(world){
     world, time:0,
     player:{ x:G.player.x, y:G.player.y, hp:maxHp(), mp:maxMp(), face:1, aim:0,
       dodgeT:0, dodgeCd:0, iframe:0, hurtT:0, castT:0, phoenixCd:0, ascendT:0, dead:false },
-    pet:null, fox:null, enemies:[], projectiles:[], eProjectiles:[], particles:[], floaters:[], zones:[],
+    pet:null, starter:null, fox:null, enemies:[], projectiles:[], eProjectiles:[], particles:[], floaters:[], zones:[],
     cam:{x:0,y:0}, selSpell:0, fireHeld:false, pointer:{x:0,y:0,down:false},
     keys:{}, joy:{active:false,dx:0,dy:0,id:null},
     bossRef:null, shake:0, killsSession:0, startedAt:performance.now()
@@ -587,15 +657,21 @@ function spawnPet(){
   W.pet={ type:G.pet.type, def:t, x:W.player.x+40, y:W.player.y+20, hp:hpBase, maxHp:hpBase,
     dead:false, reviveT:0, atkCd:0, abilityCd:8, ph:Math.random()*6 };
 }
-function spawnFox(){
-  if(!G.fox) G.fox={level:1,xp:0,upgradeAtk:0,upgradeHp:0,upgradeSpd:0};
-  const hpBase=Math.round((55 + G.fox.level*13 + (G.fox.upgradeHp||0)*12) * companionMul());
-  W.fox={ type:"fox", def:FOX_TYPE, x:W.player.x-42, y:W.player.y+24, hp:hpBase, maxHp:hpBase,
+
+function spawnStarter(){
+  ensureStarterCompanion();
+  if(!G.starter||!G.starter.type){ W.starter=null; W.fox=null; return; }
+  const def=starterDef(), hpBase=starterMaxHp();
+  W.starter={ type:def.id, def, x:W.player.x-42, y:W.player.y+24, hp:hpBase, maxHp:hpBase,
     dead:false, reviveT:0, atkCd:0, abilityCd:6, ph:Math.random()*6, auraTick:0 };
+  W.fox=W.starter; // legacy alias, same object
 }
+function spawnFox(){ spawnStarter(); }
 function petDamage(){ const base={wolf:9,owl:7,golem:5}[G.pet.type]; return Math.round((base + G.pet.level*1.6 + (G.pet.upgradeAtk||0)*2) * (G.pet.awakened?1.5:1) * companionMul()); }
-function foxDamage(){ return Math.round((8 + G.fox.level*1.6 + (G.fox.upgradeAtk||0)*2) * companionMul()); }
-function foxMaxHp(){ return Math.round((55 + G.fox.level*13 + (G.fox.upgradeHp||0)*12) * companionMul()); }
+function starterDamage(){ const def=starterDef(), st=G.starter||{level:1}; return Math.round(((def?def.baseDmg:8) + (st.level||1)*1.6 + (st.upgradeAtk||0)*2) * companionMul()); }
+function starterMaxHp(){ const def=starterDef(), st=G.starter||{level:1}; return Math.round(((def?def.baseHp:55) + (st.level||1)*13 + (st.upgradeHp||0)*12) * companionMul()); }
+function foxDamage(){ return starterDamage(); }
+function foxMaxHp(){ return starterMaxHp(); }
 function spawnEnemiesFromCamps(){
   const w=W.world, lvl=G.player.level;
   W.enemies=[];
@@ -648,10 +724,10 @@ function castSpell(idx){
   p.castT=0.22;
   AudioSys.shoot(sp.el);
   let dmgMul=(1+(lv-1)*0.28)*(p.ascendT>0?1.6:1)*(petAura()==="dmg"?1.08:1);
-  if(sp.el==="fire"){ if(G.guild==="ember") dmgMul*=1.25; if(foxAlive()) dmgMul*=1.10; } // guild bonus + the fox's fire aura
+  if(sp.el==="fire"){ if(G.guild==="ember") dmgMul*=1.25; if(foxAlive()) dmgMul*=1.10; } // guild bonus + the fire fox aura (Emberflame only)
   const aim=p.aim;
   const base=baseDamage()*dmgMul;
-  const mk=(ang,spd,dmg,r,life,aoe)=>({x:p.x+Math.cos(ang)*26,y:p.y-6+Math.sin(ang)*26,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,dmg,r,life,aoe:aoe||0,el:sp.el,spell:sp.id,pierce:0});
+  const mk=(ang,spd,dmg,r,life,aoe)=>({x:p.x+Math.cos(ang)*26,y:p.y-6+Math.sin(ang)*26,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,dmg,r,life,aoe:aoe||0,el:sp.el,spell:sp.id,pierce:0,col:(sp.id==="fire"||sp.id==="inferno")?guildTheme().spell:null});
   if(sp.id==="fire"){ W.projectiles.push(mk(aim,560,base*0.85,7,0.85,0)); }
   else if(sp.id==="inferno"){ for(let k=-1.5;k<=1.5;k++) W.projectiles.push(mk(aim+k*0.13,520,base*1.5,11,0.8,66)); }
   else if(sp.id==="frost"){
@@ -661,8 +737,8 @@ function castSpell(idx){
   else if(sp.id==="bolt"){ chainLightning(p, base*1.15, lv); }
   else if(sp.id==="vortex"){
     const tx=p.x+Math.cos(aim)*170, ty=p.y+Math.sin(aim)*170;
-    W.zones.push({x:tx,y:ty,r:95,t:2.6,max:2.6,friendly:true,kind:"vortex",tick:0});
-    burstFx(tx,ty,"#b48cff",16);
+    W.zones.push({x:tx,y:ty,r:95,t:2.6,max:2.6,friendly:true,kind:"vortex",tick:0,col:guildTheme().spell});
+    burstFx(tx,ty,guildTheme().spell,16);
   }
   else if(sp.id==="ascend"){ p.ascendT=6; burstFx(p.x,p.y-10,"#ffd34d",26); toast("✋ A Négy Kéz Felemelkedése! 6 mp-ig erősödnek a varázslataid."); }
   renderSpellbar();
@@ -695,12 +771,12 @@ function damageEnemy(e, dmg, el){
   if(combo==="steam"){ mult*=1.9; burstFx(e.x,e.y-10,"#ffffff",18); floater(e.x,e.y-34,"💨 GŐZROBBANÁS!","#fff"); AudioSys.combo(); haptic(40); }
   if(combo==="shatter"){ mult*=1.7; burstFx(e.x,e.y-10,"#bfe9ff",16); floater(e.x,e.y-34,"🧊 SZILÁNK-SOKK!","#bfe9ff"); AudioSys.combo(); }
   if(combo==="plasma"){ mult*=1.8; burstFx(e.x,e.y-10,"#c9a0ff",18); floater(e.x,e.y-34,"🔮 PLAZMAKISÜLÉS!","#c9a0ff"); AudioSys.combo(); }
-  const crit=Math.random()<0.08+G.player.stats.dex*0.004+(G.guild==="shadow"?0.08:0);
+  const crit=Math.random()<0.08+G.player.stats.dex*0.004+(G.guild==="shadow"?0.08:0)+(starterAlive()&&starterDef().id==="panther"?0.05:0);
   if(crit) mult*=1.8;
   const final=Math.max(1,Math.round(dmg*mult*rand(0.9,1.1)));
   e.hp-=final;
   floater(e.x+rand(-8,8), e.y-e.r-8, (crit?"💥 ":"")+final, crit?"#ffd34d":"#fff");
-  burstFx(e.x,e.y-8, el==="fire"?"#ff9a3c":el==="frost"?"#9fd8ff":el==="lightning"?"#ffe97a":"#b48cff", 4);
+  burstFx(e.x,e.y-8, el==="fire"?guildTheme().spellLight:el==="frost"?"#9fd8ff":el==="lightning"?"#ffe97a":el==="nature"?"#5ce68a":el==="moon"?"#6bb2ff":el==="void"?"#b45cff":"#d8c9a0", 4);
   AudioSys.hit();
   if(e.hp<=0) killEnemy(e);
 }
@@ -746,9 +822,9 @@ function gainXp(n){
     const pneed=60*G.pet.level;
     if(G.pet.xp>=pneed){ G.pet.xp-=pneed; G.pet.level++; toast("🐾 "+W.pet.def.name+" szintet lépett: "+G.pet.level+". szint!"); if(W.pet&&!W.pet.dead){ W.pet.maxHp+=14; W.pet.hp=W.pet.maxHp; } }
   }
-  if(G.fox){ G.fox.xp=(G.fox.xp||0)+Math.round(n*0.5);
-    const fneed=60*G.fox.level;
-    if(G.fox.xp>=fneed){ G.fox.xp-=fneed; G.fox.level++; toast("🦊 Parázs szintet lépett: "+G.fox.level+". szint!"); if(W.fox&&!W.fox.dead){ W.fox.maxHp=foxMaxHp(); W.fox.hp=W.fox.maxHp; } }
+  if(G.starter&&G.starter.type){ G.starter.xp=(G.starter.xp||0)+Math.round(n*0.5);
+    const sneed=60*(G.starter.level||1);
+    if(G.starter.xp>=sneed){ G.starter.xp-=sneed; G.starter.level++; const sd=starterDef(); toast(sd.icon+" "+sd.shortName+" szintet lépett: "+G.starter.level+". szint!"); if(W.starter&&!W.starter.dead){ W.starter.maxHp=starterMaxHp(); W.starter.hp=W.starter.maxHp; } }
   }
 }
 function hurtPlayer(dmg, src){
@@ -938,7 +1014,7 @@ function update(dt){
   // Firing
   if((W.fireHeld||W.pointer.down) && !panelOpen) castSpell(W.selSpell);
   // Mana regen
-  const regen=(petAura()==="mana"?4.6:3.6)*dt; p.mp=Math.min(maxMp(),p.mp+regen);
+  const regen=((petAura()==="mana"?4.6:3.6)+(starterAlive()&&starterDef().id==="moonowl"?1.6:0))*dt; p.mp=Math.min(maxMp(),p.mp+regen);
   // Cave exit
   if(W.caveReturn && W.enemies.every(e=>e.hp<=0||dist(e,p)>700)){
     // standing near cave entry marker returns hero
@@ -947,7 +1023,7 @@ function update(dt){
   // Explored fog-of-war grid (32px cells on minimap scale stored as chapter grid)
   markExplored();
   if(G.guild==="life" && !p.dead) p.hp=Math.min(maxHp(), p.hp + dt*(1.2 + maxHp()*0.004)); // Lifeweaver slow regeneration
-  updateEnemies(dt); updatePet(dt); updateFox(dt); updateProjectiles(dt); updateZones(dt); updateFx(dt);
+  updateEnemies(dt); updatePet(dt); updateStarter(dt); updateProjectiles(dt); updateZones(dt); updateFx(dt);
   checkRiftProgress();
   // Interact button visibility
   const ni=nearestInteract();
@@ -1009,15 +1085,15 @@ function updateEnemies(dt){
         if(e.shootCd<=0){ e.shootCd=1.6; const a=Math.atan2(p.y-e.y,p.x-e.x);
           W.eProjectiles.push({x:e.x,y:e.y-8,vx:Math.cos(a)*280,vy:Math.sin(a)*280,dmg:e.dmg*0.75,r:5,life:2}); }
       } else {
-        // Pet taunt (golem); the fire fox also draws attacks when she is the closest companion
+        // Pet taunt (golem); the starter companion also draws attacks when it is the closest companion
         let target=p;
         if(W.pet&&!W.pet.dead&&G.pet&&G.pet.type==="golem"&&Math.hypot(e.x-W.pet.x,e.y-W.pet.y)<190) target=W.pet;
-        else if(W.fox&&!W.fox.dead&&Math.hypot(e.x-W.fox.x,e.y-W.fox.y)<Math.hypot(e.x-p.x,e.y-p.y)&&Math.hypot(e.x-W.fox.x,e.y-W.fox.y)<170) target=W.fox;
+        else if(W.starter&&!W.starter.dead&&Math.hypot(e.x-W.starter.x,e.y-W.starter.y)<Math.hypot(e.x-p.x,e.y-p.y)&&Math.hypot(e.x-W.starter.x,e.y-W.starter.y)<170) target=W.starter;
         const td=Math.hypot(target.x-e.x,target.y-e.y);
         if(td>e.r+ (target===p?16:14)){ const a=Math.atan2(target.y-e.y,target.x-e.x); e.x+=Math.cos(a)*e.spd*slowMul*dt; e.y+=Math.sin(a)*e.spd*slowMul*dt; }
         else if(e.atkCd<=0){ e.atkCd=0.95;
           if(target===p) hurtPlayer(e.dmg,e);
-          else if(target===W.fox) damageFox(e.dmg);
+          else if(target===W.starter) damageStarter(e.dmg);
           else damagePet(e.dmg);
         }
       }
@@ -1036,12 +1112,15 @@ function damagePet(dmg){
   if(W.pet.hp<=0){ W.pet.dead=true; W.pet.reviveT=15; W.pet.hp=0; toast("🐾 "+W.pet.def.name+" elesett! 15 mp múlva visszatér."); burstFx(W.pet.x,W.pet.y-8,"#c9b18a",14); }
   refreshPetBar();
 }
-function damageFox(dmg){
-  if(!W.fox||W.fox.dead) return;
-  W.fox.hp-=Math.max(1,Math.round(dmg*0.8));
-  if(W.fox.hp<=0){ W.fox.dead=true; W.fox.reviveT=15; W.fox.hp=0; toast("🦊 Parázs elesett! 15 mp múlva visszatér."); burstFx(W.fox.x,W.fox.y-8,"#ff9a3c",14); }
+
+function damageStarter(dmg){
+  if(!W.starter||W.starter.dead) return;
+  const def=W.starter.def||starterDef();
+  W.starter.hp-=Math.max(1,Math.round(dmg*0.8));
+  if(W.starter.hp<=0){ W.starter.dead=true; W.starter.reviveT=15; W.starter.hp=0; toast(def.icon+" "+def.shortName+" elesett! 15 mp múlva visszatér."); burstFx(W.starter.x,W.starter.y-8,def.color,14); }
   refreshPetBar();
 }
+function damageFox(dmg){ damageStarter(dmg); }
 function updatePet(dt){
   if(!W.pet||!G.pet) return;
   const pet=W.pet, p=W.player;
@@ -1065,34 +1144,47 @@ function updatePet(dt){
   }
   refreshPetBar();
 }
-function updateFox(dt){
-  if(!W.fox||!G.fox) return;
-  const fox=W.fox, p=W.player;
-  if(fox.dead){ fox.reviveT-=dt; if(fox.reviveT<=0){ fox.dead=false; fox.hp=fox.maxHp; fox.x=p.x-42; fox.y=p.y+24; toast("🦊 Parázs visszatért!"); burstFx(fox.x,fox.y-8,"#ff9a3c",12); } refreshPetBar(); return; }
-  fox.atkCd-=dt; fox.abilityCd-=dt;
-  // Fire aura: nearby enemies smoulder (small burn tick), and the fox sheds ember particles
-  fox.auraTick-=dt;
-  if(fox.auraTick<=0){ fox.auraTick=0.8;
-    for(const e of W.enemies){ if(e.hp>0 && Math.hypot(e.x-fox.x,e.y-fox.y)<85){ e.status.burn=Math.max(e.status.burn,1.2); e.hp-=3+G.fox.level*0.5; if(e.hp<=0) killEnemy(e); } }
+
+function updateStarter(dt){
+  if(!W.starter||!G.starter||!G.starter.type) return;
+  const c=W.starter, p=W.player, def=c.def||starterDef(), st=G.starter;
+  if(c.dead){ c.reviveT-=dt; if(c.reviveT<=0){ c.dead=false; c.hp=c.maxHp; c.x=p.x-42; c.y=p.y+24; toast(def.icon+" "+def.shortName+" visszatért!"); burstFx(c.x,c.y-8,def.color,12); } refreshPetBar(); return; }
+  c.atkCd-=dt; c.abilityCd-=dt;
+  // Aura tick: fox burns nearby enemies, deer slowly heals the party (panther crit / turtle armour / owl mana are passive, applied where used)
+  c.auraTick-=dt;
+  if(c.auraTick<=0){ c.auraTick=0.8;
+    if(def.id==="fox"){ for(const e of W.enemies){ if(e.hp>0 && Math.hypot(e.x-c.x,e.y-c.y)<85){ e.status.burn=Math.max(e.status.burn,1.2); e.hp-=3+(st.level||1)*0.5; if(e.hp<=0) killEnemy(e); } } }
+    else if(def.id==="deer"){ if(p.hp>0&&p.hp<maxHp()) p.hp=Math.min(maxHp(),p.hp+2+(st.level||1)*0.4); if(W.pet&&!W.pet.dead) W.pet.hp=Math.min(W.pet.maxHp,W.pet.hp+2); }
   }
-  if(Math.random()<0.35) W.particles.push({x:fox.x+rand(-8,8),y:fox.y-4,vx:rand(-8,8),vy:rand(-34,-16),t:0.4,max:0.4,color:Math.random()<0.5?"#ff9a3c":"#ffd34d",r:rand(1.4,2.6)});
-  const d=Math.hypot(p.x-fox.x,p.y-fox.y);
-  if(d>650){ fox.x=p.x-42; fox.y=p.y+24; } // follows into caves and through waypoints
-  else if(d>56){ const a=Math.atan2(p.y-fox.y,p.x-fox.x); const spd=262+(G.fox.upgradeSpd||0)*14; fox.x+=Math.cos(a)*spd*dt; fox.y+=Math.sin(a)*spd*dt; }
-  // Attack nearest enemy with fiery bites
-  let best=null,bd=210; for(const e of W.enemies){ if(e.hp<=0) continue; const dd=Math.hypot(e.x-fox.x,e.y-fox.y); if(dd<bd){bd=dd;best=e;} }
+  if(Math.random()<0.35) W.particles.push({x:c.x+rand(-8,8),y:c.y-4,vx:rand(-8,8),vy:rand(-34,-16),t:0.4,max:0.4,color:Math.random()<0.5?def.color:def.color2,r:rand(1.4,2.6)});
+  const d=Math.hypot(p.x-c.x,p.y-c.y);
+  if(d>650){ c.x=p.x-42; c.y=p.y+24; } // follows into caves and through waypoints
+  else if(d>56){ const a=Math.atan2(p.y-c.y,p.x-c.x); const spd=(def.followSpd||262)+(st.upgradeSpd||0)*14; c.x+=Math.cos(a)*spd*dt; c.y+=Math.sin(a)*spd*dt; }
+  // Attack nearest enemy
+  let best=null,bd=210; for(const e of W.enemies){ if(e.hp<=0) continue; const dd=Math.hypot(e.x-c.x,e.y-c.y); if(dd<bd){bd=dd;best=e;} }
   if(best){
-    if(bd>best.r+16){ const a=Math.atan2(best.y-fox.y,best.x-fox.x); fox.x+=Math.cos(a)*245*dt; fox.y+=Math.sin(a)*245*dt; }
-    else if(fox.atkCd<=0){ fox.atkCd=0.75; damageEnemy(best, foxDamage(), "fire"); }
+    if(bd>best.r+16){ const a=Math.atan2(best.y-c.y,best.x-c.x); const cs=def.chaseSpd||245; c.x+=Math.cos(a)*cs*dt; c.y+=Math.sin(a)*cs*dt; }
+    else if(c.atkCd<=0){ c.atkCd=0.75; damageEnemy(best, starterDamage(), def.el); }
   }
-  // Active ability: Langcsova (Flame Lash) — a ring of fire around the fox
-  if(fox.abilityCd<=0){ fox.abilityCd=13;
-    let hit=false;
-    for(const e of W.enemies){ if(e.hp>0 && Math.hypot(e.x-fox.x,e.y-fox.y)<105){ damageEnemy(e, foxDamage()*1.8, "fire"); hit=true; } }
-    if(hit){ burstFx(fox.x,fox.y-4,"#ff7a2a",20); ringFx(fox.x,fox.y-4,"#ff9a3c",60); toast("🦊 Parázs: Lángcsóva!"); AudioSys.shoot("fire"); }
+  // Active ability per companion
+  if(c.abilityCd<=0){
+    if(def.id==="deer"){
+      if(p.hp<maxHp()*0.85){ c.abilityCd=13; p.hp=Math.min(maxHp(),p.hp+maxHp()*0.18);
+        if(W.pet&&!W.pet.dead) W.pet.hp=Math.min(W.pet.maxHp,W.pet.hp+W.pet.maxHp*0.2);
+        burstFx(p.x,p.y-10,"#5ce68a",20); ringFx(c.x,c.y-4,"#5ce68a",55); toast("🦌 Harmat: Gyógyító Fény!"); AudioSys.potion();
+      } else c.abilityCd=2;
+    } else {
+      let hit=false; const R=def.id==="turtle"?115:110;
+      for(const e of W.enemies){ if(e.hp>0 && Math.hypot(e.x-c.x,e.y-c.y)<R){ damageEnemy(e, starterDamage()*1.8, def.el); if(def.id==="panther"||def.id==="turtle") e.stunT=Math.max(e.stunT,0.7); hit=true; } }
+      if(hit){ c.abilityCd=13; burstFx(c.x,c.y-4,def.color,20); ringFx(c.x,c.y-4,def.color,60);
+        if(def.id==="moonowl") p.mp=Math.min(maxMp(),p.mp+maxMp()*0.12);
+        toast(def.icon+" "+def.shortName+": "+def.abilityName+"!"); AudioSys.shoot(def.el==="fire"?"fire":def.el==="moon"?"frost":"void");
+      } else c.abilityCd=2.5;
+    }
   }
   refreshPetBar();
 }
+function updateFox(dt){ updateStarter(dt); }
 function updateProjectiles(dt){
   const p=W.player;
   for(const pr of W.projectiles){
@@ -1101,12 +1193,12 @@ function updateProjectiles(dt){
       if(e.hp<=0) continue;
       if(Math.hypot(e.x-pr.x,e.y-pr.y)<e.r+pr.r){
         damageEnemy(e,pr.dmg,pr.el);
-        if(pr.aoe>0){ burstFx(pr.x,pr.y,"#ff9a3c",14); for(const e2 of W.enemies) if(e2!==e&&Math.hypot(e2.x-pr.x,e2.y-pr.y)<pr.aoe) damageEnemy(e2,pr.dmg*0.6,pr.el); pr.life=0; }
+        if(pr.aoe>0){ burstFx(pr.x,pr.y,pr.col||"#ff9a3c",14); for(const e2 of W.enemies) if(e2!==e&&Math.hypot(e2.x-pr.x,e2.y-pr.y)<pr.aoe) damageEnemy(e2,pr.dmg*0.6,pr.el); pr.life=0; }
         else if(pr.spell==="frost"||pr.spell==="fire"){ pr.life=0; }
         break;
       }
     }
-    if(Math.random()<0.5) W.particles.push({x:pr.x,y:pr.y,vx:rand(-14,14),vy:rand(-14,14),t:0.22,max:0.22,color:pr.el==="fire"?"#ff9a3c":pr.el==="frost"?"#9fd8ff":"#b48cff",r:2});
+    if(Math.random()<0.5) W.particles.push({x:pr.x,y:pr.y,vx:rand(-14,14),vy:rand(-14,14),t:0.22,max:0.22,color:pr.col||(pr.el==="fire"?"#ff9a3c":pr.el==="frost"?"#9fd8ff":"#b48cff"),r:2});
   }
   W.projectiles=W.projectiles.filter(pr=>pr.life>0);
   for(const pr of W.eProjectiles){
@@ -1185,8 +1277,8 @@ function render(){
   for(const z of W.zones) drawZone(z);
   // NPCs
   for(const n of world.npcs) drawNpc(n);
-  // Companions: the fire fox (own slot) and the level-10 pet
-  if(W.fox&&!W.fox.dead) drawFox(W.fox);
+  // Companions: the guild starter companion (own slot) and the level-10 pet
+  if(W.starter&&!W.starter.dead) drawStarterCompanion(W.starter);
   if(W.pet&&!W.pet.dead) drawPet(W.pet);
   // Enemies sorted by y with player
   const drawables=[];
@@ -1195,7 +1287,7 @@ function render(){
   drawables.sort((a,b)=>a.y-b.y);
   for(const d of drawables) d.f();
   // Projectiles
-  for(const pr of W.projectiles){ ctx.fillStyle=pr.el==="fire"?"#ffb35c":pr.el==="frost"?"#cfeeff":"#d9c2ff";
+  for(const pr of W.projectiles){ ctx.fillStyle=pr.col||(pr.el==="fire"?"#ffb35c":pr.el==="frost"?"#cfeeff":"#d9c2ff");
     ctx.shadowColor=ctx.fillStyle; ctx.shadowBlur=10; ctx.beginPath(); ctx.arc(pr.x,pr.y,pr.r,0,6.29); ctx.fill(); ctx.shadowBlur=0; }
   for(const pr of W.eProjectiles){ ctx.fillStyle="#ff6b9a"; ctx.beginPath(); ctx.arc(pr.x,pr.y,pr.r,0,6.29); ctx.fill(); }
   // Particles
@@ -1274,7 +1366,7 @@ function drawChest(c){
   ctx.restore();
 }
 function drawZone(z){
-  if(z.kind==="vortex"){ ctx.save(); ctx.globalAlpha=.5; ctx.strokeStyle="#b48cff"; ctx.lineWidth=3;
+  if(z.kind==="vortex"){ ctx.save(); ctx.globalAlpha=.5; ctx.strokeStyle=z.col||"#b48cff"; ctx.lineWidth=3;
     for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(z.x,z.y,z.r*(0.4+i*0.3),W.time*3+i*2,W.time*3+i*2+3.6); ctx.stroke(); } ctx.restore(); }
   else if(z.kind==="danger"){ const frac=1-z.t/z.max;
     ctx.save(); ctx.fillStyle="rgba(255,60,40,"+(0.12+frac*0.2)+")"; ctx.beginPath(); ctx.arc(z.x,z.y,z.r,0,6.29); ctx.fill();
@@ -1310,9 +1402,23 @@ function drawPet(pet){
   ctx.fillStyle="rgba(0,0,0,.6)"; ctx.fillRect(pet.x-14,pet.y-24,28,4);
   ctx.fillStyle="#7ae28a"; ctx.fillRect(pet.x-14,pet.y-24,28*clamp(pet.hp/pet.maxHp,0,1),4);
 }
-function drawFox(fox){
-  const t=W.time, flick=Math.sin(t*11+fox.ph)*1.6;
-  ctx.save(); ctx.translate(fox.x,fox.y+Math.sin(t*5+fox.ph)*1.4);
+
+function companionBar(c){
+  const def=c.def||starterDef();
+  ctx.fillStyle="rgba(0,0,0,.6)"; ctx.fillRect(c.x-14,c.y-26,28,4);
+  ctx.fillStyle=def.color; ctx.fillRect(c.x-14,c.y-26,28*clamp(c.hp/c.maxHp,0,1),4);
+  ctx.font="bold 9px 'Segoe UI',sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#f2e8d5"; ctx.fillText(def.shortName,c.x,c.y-30);
+}
+function drawStarterCompanion(c){
+  if(c.type==="panther") drawPanther(c);
+  else if(c.type==="turtle") drawTurtle(c);
+  else if(c.type==="deer") drawDeer(c);
+  else if(c.type==="moonowl") drawMoonOwl(c);
+  else drawFoxCompanion(c);
+}
+function drawFoxCompanion(c){
+  const t=W.time, flick=Math.sin(t*11+c.ph)*1.6;
+  ctx.save(); ctx.translate(c.x,c.y+Math.sin(t*5+c.ph)*1.4);
   ctx.fillStyle="rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(0,10,13,4,0,0,6.29); ctx.fill();
   // Flame tail (layered, flickering)
   ctx.fillStyle="#e2541e"; ctx.beginPath(); ctx.moveTo(-9,2); ctx.quadraticCurveTo(-20,-6+flick,-16,-16+flick*1.6); ctx.quadraticCurveTo(-11,-8,-7,-4); ctx.closePath(); ctx.fill();
@@ -1321,7 +1427,6 @@ function drawFox(fox){
   // Body with flame-fur gradient
   const g=ctx.createLinearGradient(0,-10,0,10); g.addColorStop(0,"#ff8a3c"); g.addColorStop(1,"#c64a16");
   ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(0,1,11,8,0,0,6.29); ctx.fill();
-  // Head
   ctx.beginPath(); ctx.arc(8,-5,6.5,0,6.29); ctx.fill();
   // Pointed ears with ember tips
   ctx.fillStyle="#d95d1e";
@@ -1334,10 +1439,118 @@ function drawFox(fox){
   // Chest fluff
   ctx.fillStyle="#ffcf9a"; ctx.beginPath(); ctx.ellipse(6,2,4,3.4,0,0,6.29); ctx.fill();
   ctx.restore();
-  // HP mini bar + name
-  ctx.fillStyle="rgba(0,0,0,.6)"; ctx.fillRect(fox.x-14,fox.y-26,28,4);
-  ctx.fillStyle="#ffb35c"; ctx.fillRect(fox.x-14,fox.y-26,28*clamp(fox.hp/fox.maxHp,0,1),4);
-  ctx.font="bold 9px 'Segoe UI',sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#ffcf9a"; ctx.fillText("Parázs",fox.x,fox.y-30);
+  companionBar(c);
+}
+function drawPanther(c){
+  const t=W.time, flick=Math.sin(t*9+c.ph)*1.4;
+  ctx.save(); ctx.translate(c.x,c.y+Math.sin(t*6+c.ph)*1.1);
+  // Purple mist pooling under the panther
+  ctx.fillStyle="rgba(150,80,230,.16)"; ctx.beginPath(); ctx.ellipse(-2,5,18,8,0,0,6.29); ctx.fill();
+  ctx.fillStyle="rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(0,10,13,4,0,0,6.29); ctx.fill();
+  // Long curved tail with a violet wisp tip
+  ctx.strokeStyle="#17101f"; ctx.lineWidth=3.4; ctx.lineCap="round";
+  ctx.beginPath(); ctx.moveTo(-10,2); ctx.quadraticCurveTo(-19,-2,-17,-11+flick); ctx.stroke();
+  ctx.fillStyle="#b45cff"; ctx.shadowColor="#b45cff"; ctx.shadowBlur=6; ctx.beginPath(); ctx.arc(-17,-11+flick,1.9,0,6.29); ctx.fill(); ctx.shadowBlur=0;
+  // Sleek black body
+  ctx.fillStyle="#17121f"; ctx.beginPath(); ctx.ellipse(0,1,12,7.5,0,0,6.29); ctx.fill();
+  // Violet shadow wisps along the back
+  ctx.fillStyle="rgba(180,92,255,.5)"; ctx.beginPath(); ctx.ellipse(-3,-4.5,6,2.6,0,0,6.29); ctx.ellipse(3,-5.5,4,2,0,0,6.29); ctx.fill();
+  // Legs
+  ctx.strokeStyle="#17121f"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(-6,6); ctx.lineTo(-6,10); ctx.moveTo(6,6); ctx.lineTo(6,10); ctx.stroke();
+  // Head + ears
+  ctx.fillStyle="#1d1628"; ctx.beginPath(); ctx.arc(9,-4,6.4,0,6.29); ctx.fill();
+  ctx.fillStyle="#17121f";
+  ctx.beginPath(); ctx.moveTo(4,-9); ctx.lineTo(5,-14); ctx.lineTo(8,-10); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(10,-10); ctx.lineTo(14,-13); ctx.lineTo(14,-8); ctx.closePath(); ctx.fill();
+  // Glowing purple eyes
+  ctx.fillStyle="#e6b3ff"; ctx.shadowColor="#b45cff"; ctx.shadowBlur=7;
+  ctx.beginPath(); ctx.arc(10.5,-5,1.5,0,6.29); ctx.arc(13.8,-4,1.3,0,6.29); ctx.fill(); ctx.shadowBlur=0;
+  ctx.restore();
+  companionBar(c);
+}
+function drawTurtle(c){
+  const t=W.time;
+  ctx.save(); ctx.translate(c.x,c.y+Math.sin(t*2.6+c.ph)*0.7);
+  ctx.fillStyle="rgba(0,0,0,.32)"; ctx.beginPath(); ctx.ellipse(0,10,15,4.5,0,0,6.29); ctx.fill();
+  // Stubby legs
+  ctx.fillStyle="#6e685c";
+  ctx.beginPath(); ctx.ellipse(-10,7,4,3,0,0,6.29); ctx.ellipse(9,8,4,3,0,0,6.29); ctx.ellipse(-9,-5,3.6,2.8,0,0,6.29); ctx.ellipse(10,-4,3.6,2.8,0,0,6.29); ctx.fill();
+  // Stone shell with plate segments
+  const g=ctx.createLinearGradient(0,-11,0,11); g.addColorStop(0,"#6a655b"); g.addColorStop(1,"#3c3833");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(0,0,13.5,10.5,0,0,6.29); ctx.fill();
+  ctx.strokeStyle="rgba(20,16,12,.65)"; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.ellipse(0,0,8,6,0,0,6.29); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-13,0); ctx.lineTo(-8,0); ctx.moveTo(8,0); ctx.lineTo(13,0); ctx.moveTo(0,-10); ctx.lineTo(0,-6); ctx.moveTo(0,6); ctx.lineTo(0,10); ctx.stroke();
+  // Glowing lava rune cracks on the shell
+  ctx.strokeStyle="#ff8c3a"; ctx.shadowColor="#ff7a1a"; ctx.shadowBlur=5; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(-7,-4); ctx.lineTo(-3,-1); ctx.lineTo(-5,3); ctx.moveTo(4,-6); ctx.lineTo(6,-2); ctx.lineTo(3,1); ctx.moveTo(-1,5); ctx.lineTo(2,7); ctx.stroke();
+  ctx.shadowBlur=0;
+  // Head with a glowing orange eye
+  ctx.fillStyle="#7a7466"; ctx.beginPath(); ctx.arc(13,-3,4.6,0,6.29); ctx.fill();
+  ctx.fillStyle="#ffc46b"; ctx.shadowColor="#ff7a1a"; ctx.shadowBlur=6; ctx.beginPath(); ctx.arc(14.5,-4,1.3,0,6.29); ctx.fill(); ctx.shadowBlur=0;
+  ctx.restore();
+  companionBar(c);
+}
+function drawDeer(c){
+  const t=W.time, sway=Math.sin(t*4+c.ph)*1.2;
+  ctx.save(); ctx.translate(c.x,c.y+Math.sin(t*5+c.ph)*1.2);
+  // Soft green glow on the ground
+  ctx.fillStyle="rgba(92,230,138,.14)"; ctx.beginPath(); ctx.ellipse(0,6,16,7,0,0,6.29); ctx.fill();
+  ctx.fillStyle="rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(0,10,12,4,0,0,6.29); ctx.fill();
+  // Thin legs
+  ctx.strokeStyle="#5d7d43"; ctx.lineWidth=2.4; ctx.lineCap="round";
+  ctx.beginPath(); ctx.moveTo(-6,5); ctx.lineTo(-6,10); ctx.moveTo(5,5); ctx.lineTo(5,10); ctx.stroke();
+  // Body: warm fawn with a green magical sheen + glowing leaf spots
+  const g=ctx.createLinearGradient(0,-9,0,9); g.addColorStop(0,"#a8bf7a"); g.addColorStop(1,"#5d7d43");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(0,0,11,7.5,0,0,6.29); ctx.fill();
+  ctx.fillStyle="rgba(160,255,190,.75)";
+  [[-4,-2],[1,2],[5,-3],[-1,-5]].forEach(pt=>{ ctx.beginPath(); ctx.arc(pt[0],pt[1],1.2,0,6.29); ctx.fill(); });
+  // Small tail
+  ctx.fillStyle="#cfe8a8"; ctx.beginPath(); ctx.ellipse(-11,-2,2.6,1.8,0,0,6.29); ctx.fill();
+  // Head
+  ctx.fillStyle="#b5cc8a"; ctx.beginPath(); ctx.arc(9,-5,5.4,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(12,-3,2.6,2,0,0,6.29); ctx.fill();
+  // Ears
+  ctx.beginPath(); ctx.ellipse(5,-9,2.8,1.5,-0.6,0,6.29); ctx.ellipse(11,-10,2.8,1.5,0.6,0,6.29); ctx.fill();
+  // Leaf antlers: branching stems tipped with green leaves
+  ctx.strokeStyle="#7a5c33"; ctx.lineWidth=1.7;
+  ctx.beginPath(); ctx.moveTo(7,-9); ctx.quadraticCurveTo(6,-14,3,-16+sway*0.3); ctx.moveTo(6.4,-12); ctx.lineTo(2,-13); ctx.moveTo(11,-10); ctx.quadraticCurveTo(12,-15,15,-16+sway*0.3); ctx.moveTo(12,-13); ctx.lineTo(16,-13); ctx.stroke();
+  ctx.fillStyle="#5ce68a"; ctx.shadowColor="#3ae27a"; ctx.shadowBlur=4;
+  [[3,-16],[2,-13],[15,-16],[16,-13]].forEach(pt=>{ ctx.beginPath(); ctx.ellipse(pt[0],pt[1]+sway*0.3,2.3,1.3,pt[0]<9?-0.6:0.6,0,6.29); ctx.fill(); });
+  ctx.shadowBlur=0;
+  // Glowing green eye
+  ctx.fillStyle="#d8ffe2"; ctx.shadowColor="#3ae27a"; ctx.shadowBlur=6; ctx.beginPath(); ctx.arc(10.5,-6,1.4,0,6.29); ctx.fill(); ctx.shadowBlur=0;
+  ctx.restore();
+  companionBar(c);
+}
+function drawMoonOwl(c){
+  const t=W.time, hover=Math.sin(t*3.4+c.ph)*2.2;
+  ctx.save(); ctx.translate(c.x,c.y-2+hover);
+  ctx.fillStyle="rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(0,13-hover,11,3.6,0,0,6.29); ctx.fill();
+  // Moon-blue glow
+  ctx.fillStyle="rgba(107,178,255,.15)"; ctx.beginPath(); ctx.arc(0,0,14,0,6.29); ctx.fill();
+  // Wings at the sides
+  ctx.fillStyle="#2c4562";
+  ctx.beginPath(); ctx.ellipse(-9,1,4.6,7,-0.35,0,6.29); ctx.ellipse(9,1,4.6,7,0.35,0,6.29); ctx.fill();
+  // Round body
+  const g=ctx.createLinearGradient(0,-10,0,11); g.addColorStop(0,"#4a6a94"); g.addColorStop(1,"#24344d");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(0,1,8.6,9.6,0,0,6.29); ctx.fill();
+  // Tail feathers
+  ctx.fillStyle="#2c4562"; ctx.fillRect(-3.4,9,2,4.4); ctx.fillRect(-0.8,9.6,2,4.6); ctx.fillRect(1.8,9,2,4.4);
+  // Face disc + ear tufts
+  ctx.fillStyle="#6f93bb"; ctx.beginPath(); ctx.arc(0,-4,6.2,0,6.29); ctx.fill();
+  ctx.fillStyle="#4a6a94";
+  ctx.beginPath(); ctx.moveTo(-6,-8); ctx.lineTo(-7.6,-13); ctx.lineTo(-3.4,-10); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(6,-8); ctx.lineTo(7.6,-13); ctx.lineTo(3.4,-10); ctx.closePath(); ctx.fill();
+  // Big glowing blue eyes + beak
+  ctx.fillStyle="#dff2ff"; ctx.shadowColor="#6bb2ff"; ctx.shadowBlur=7;
+  ctx.beginPath(); ctx.arc(-2.8,-4.4,1.9,0,6.29); ctx.arc(2.8,-4.4,1.9,0,6.29); ctx.fill(); ctx.shadowBlur=0;
+  ctx.fillStyle="#16283f"; ctx.beginPath(); ctx.arc(-2.8,-4.4,0.95,0,6.29); ctx.arc(2.8,-4.4,0.95,0,6.29); ctx.fill();
+  ctx.fillStyle="#ffd34d"; ctx.beginPath(); ctx.moveTo(-1.2,-2); ctx.lineTo(1.2,-2); ctx.lineTo(0,-0.4); ctx.closePath(); ctx.fill();
+  // Star speckles on the chest
+  ctx.fillStyle="rgba(207,234,255,.85)"; ctx.fillRect(-3,2,1.4,1.4); ctx.fillRect(2,4.4,1.4,1.4); ctx.fillRect(-0.6,6.4,1.4,1.4);
+  ctx.restore();
+  companionBar(c);
 }
 function drawEnemy(e){
   const p=W.player, flash=e.hurtFlash>0;
@@ -1362,99 +1575,183 @@ function drawEnemy(e){
     ctx.fillStyle=e.boss?"#e23a7a":"#e23b3b"; ctx.fillRect(e.x-wdt/2,e.y-e.r-13,wdt*clamp(e.hp/e.maxHp,0,1),5); }
   if(e.elite||e.boss) label(e.boss?e.name:"Elit "+e.def.name,e.x,e.y-e.r-20,e.boss?"#ff9ac0":"#ffd34d");
 }
-function drawFlame(x,y,s,t,seed){
-  // Small flickering flame in a hand: layered teardrops, readable top-down
+function drawFlame(x,y,s,t,seed,pal){
+  // Small flickering flame / magic wisp in a hand: layered teardrops, readable top-down.
+  // pal = [outer, mid, inner] colours — the guild palette tints the hero's magic.
+  const pc=pal||["#e2541e","#ff9a3c","#ffe97a"];
   const f=Math.sin(t*13+seed)*0.18;
   ctx.save(); ctx.translate(x,y); ctx.scale(s*(1+f*0.4),s*(1-f*0.3));
-  ctx.fillStyle="#e2541e"; ctx.beginPath(); ctx.moveTo(0,4); ctx.quadraticCurveTo(-4.4,0,-2,-4.6); ctx.quadraticCurveTo(-0.8,-7.6,0,-9.5); ctx.quadraticCurveTo(0.9,-7.4,2.1,-4.4); ctx.quadraticCurveTo(4.4,0,0,4); ctx.fill();
-  ctx.fillStyle="#ff9a3c"; ctx.beginPath(); ctx.moveTo(0,3); ctx.quadraticCurveTo(-2.8,-0.4,-1.2,-3.6); ctx.quadraticCurveTo(-0.4,-5.4,0,-6.8); ctx.quadraticCurveTo(0.6,-5.2,1.3,-3.4); ctx.quadraticCurveTo(2.8,-0.2,0,3); ctx.fill();
-  ctx.fillStyle="#ffe97a"; ctx.beginPath(); ctx.moveTo(0,2); ctx.quadraticCurveTo(-1.4,-0.6,-0.6,-2.4); ctx.quadraticCurveTo(0,-3.8,0.5,-2.3); ctx.quadraticCurveTo(1.4,-0.4,0,2); ctx.fill();
+  ctx.fillStyle=pc[0]; ctx.beginPath(); ctx.moveTo(0,4); ctx.quadraticCurveTo(-4.4,0,-2,-4.6); ctx.quadraticCurveTo(-0.8,-7.6,0,-9.5); ctx.quadraticCurveTo(0.9,-7.4,2.1,-4.4); ctx.quadraticCurveTo(4.4,0,0,4); ctx.fill();
+  ctx.fillStyle=pc[1]; ctx.beginPath(); ctx.moveTo(0,3); ctx.quadraticCurveTo(-2.8,-0.4,-1.2,-3.6); ctx.quadraticCurveTo(-0.4,-5.4,0,-6.8); ctx.quadraticCurveTo(0.6,-5.2,1.3,-3.4); ctx.quadraticCurveTo(2.8,-0.2,0,3); ctx.fill();
+  ctx.fillStyle=pc[2]; ctx.beginPath(); ctx.moveTo(0,2); ctx.quadraticCurveTo(-1.4,-0.6,-0.6,-2.4); ctx.quadraticCurveTo(0,-3.8,0.5,-2.3); ctx.quadraticCurveTo(1.4,-0.4,0,2); ctx.fill();
   ctx.restore();
 }
+
 function drawWizard(p){
-  // Design after the reference art: hooded, dark tattered cloak with gold rune embroidery,
-  // glowing orange eyes under the hood, pointed ears, beaded beard, fire in all four hands,
-  // and a flaming rune vortex above the head while casting. Readable top-down; the cloak hem sways.
-  const t=W.time;
+  // Hero design per guild, after the reference art — readable top-down, cloak hem sways:
+  //  ember: hooded dark cloak, gold runes, beaded beard, fire in all four hands, flaming vortex.
+  //  shadow: purple hooded mask, four curved daggers wreathed in purple energy (one per hand), purple mist and vortex.
+  //  stone: heavy cracked stone armour with lava lines, pauldrons, orange-fire vortex, floating rocks.
+  //  life: green druid elf, leaf/vine embroidery, green nature wisps and vortex with leaves.
+  //  moon: dark-blue elf mage, blue-white wisps, moonlit vortex with a crescent.
+  const t=W.time, th=guildTheme(), gd=guildDef(), style=gd?gd.id:"ember";
+  const flamePal=style==="ember"?["#e2541e","#ff9a3c","#ffe97a"]:[th.spell,th.spellLight,"#ffffff"];
   ctx.save(); ctx.translate(p.x,p.y);
   if(p.iframe>0&&p.dodgeT<=0&&Math.floor(t*14)%2===0) ctx.globalAlpha=0.45;
+  // Guild ambient at the feet
+  if(style==="shadow"){ ctx.fillStyle="rgba(150,80,230,.14)"; ctx.beginPath(); ctx.ellipse(-4,13,20,7,0,0,6.29); ctx.ellipse(7,15,14,5.5,0,0,6.29); ctx.fill(); }
+  if(style==="life"){ ctx.fillStyle="rgba(92,230,138,.10)"; ctx.beginPath(); ctx.ellipse(0,13,19,7,0,0,6.29); ctx.fill(); }
+  if(style==="moon"){ ctx.fillStyle="rgba(107,178,255,.10)"; ctx.beginPath(); ctx.ellipse(0,13,19,7,0,0,6.29); ctx.fill(); }
   ctx.fillStyle="rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(0,16,17,5.5,0,0,6.29); ctx.fill();
   const bob=Math.sin(t*3.2)*1.3;
   const moving=(Math.abs(p.x-(p._lx||p.x))>0.05||Math.abs(p.y-(p._ly||p.y))>0.05); p._lx=p.x; p._ly=p.y;
-  const sway=moving?Math.sin(t*7)*2.2:Math.sin(t*2.2)*0.9; // cloak physics: hem sways harder while moving
+  const sway=moving?Math.sin(t*7)*2.2:Math.sin(t*2.2)*0.9;
   const raise=p.castT>0||p.ascendT>0? -9:0;
   const ax=Math.cos(p.aim), ay=Math.sin(p.aim);
-  // Four arms in dark sleeves: back pair raised, front pair toward the aim
-  ctx.strokeStyle="#241d33"; ctx.lineWidth=6.5; ctx.lineCap="round";
+  const bulk=style==="stone"?1.22:1;
+  // FOUR arms — the heart of the Four-Armed Wizard, for EVERY guild (the reference art shows two;
+  // the game hero always has four). The upper pair and the lower pair animate independently:
+  // the upper (raised) pair drifts on a slow wave and lifts higher while casting, while the
+  // lower pair tracks the aim with a quicker micro-sway of its own.
+  const wU1=Math.sin(t*2.6)*1.9, wU2=Math.sin(t*2.6+1.4)*1.9;         // upper pair: slow, phase-shifted wave
+  const wL1=Math.sin(t*5.3)*1.1, wL2=Math.sin(t*5.3+0.9)*1.1;         // lower pair: faster sway, perpendicular to the aim
+  const hands=[
+    [-21,-15+raise+bob+wU1],[21,-15+raise+bob+wU2],
+    [-7+ax*18-ay*wL1,2+ay*18+bob+ax*wL1],[7+ax*18-ay*wL2,2+ay*18+bob+ax*wL2]
+  ];
+  ctx.strokeStyle=style==="stone"?"#45413c":th.hood; ctx.lineWidth=style==="stone"?8:6.5; ctx.lineCap="round";
   ctx.beginPath();
-  ctx.moveTo(-8,-4+bob); ctx.lineTo(-21,-15+raise+bob);
-  ctx.moveTo(8,-4+bob); ctx.lineTo(21,-15+raise+bob);
-  ctx.moveTo(-7,2+bob); ctx.lineTo(-7+ax*18,2+ay*18+bob);
-  ctx.moveTo(7,2+bob); ctx.lineTo(7+ax*18,2+ay*18+bob);
+  ctx.moveTo(-8,-4+bob); ctx.lineTo(hands[0][0],hands[0][1]);
+  ctx.moveTo(8,-4+bob); ctx.lineTo(hands[1][0],hands[1][1]);
+  ctx.moveTo(-7,2+bob); ctx.lineTo(hands[2][0],hands[2][1]);
+  ctx.moveTo(7,2+bob); ctx.lineTo(hands[3][0],hands[3][1]);
   ctx.stroke();
-  ctx.strokeStyle="#c9973f"; ctx.lineWidth=1.6; // gold sleeve trim
+  ctx.strokeStyle=th.trim; ctx.lineWidth=1.6;
   ctx.beginPath();
-  ctx.moveTo(-17,-12+raise+bob); ctx.lineTo(-21,-15+raise+bob);
-  ctx.moveTo(17,-12+raise+bob); ctx.lineTo(21,-15+raise+bob);
+  ctx.moveTo(-17,-12+raise+bob+wU1*0.6); ctx.lineTo(hands[0][0],hands[0][1]);
+  ctx.moveTo(17,-12+raise+bob+wU2*0.6); ctx.lineTo(hands[1][0],hands[1][1]);
   ctx.stroke();
-  const hands=[[-21,-15+raise+bob],[21,-15+raise+bob],[-7+ax*18,2+ay*18+bob],[7+ax*18,2+ay*18+bob]];
-  // Tattered cloak: jagged hem that sways with movement
-  const cloak=p.hurtT>0?"#4a2330":"#1d1830";
-  ctx.fillStyle=cloak;
+  // Tattered cloak / armour skirt: jagged hem that sways with movement
+  ctx.fillStyle=p.hurtT>0?"#4a2330":th.cloak;
   ctx.beginPath();
-  ctx.moveTo(-9,-10+bob); ctx.lineTo(9,-10+bob);
-  ctx.lineTo(13,12+sway*0.4);
-  ctx.lineTo(9,16+sway); ctx.lineTo(5,11.5); ctx.lineTo(1,17+sway*0.7); ctx.lineTo(-3,12);
-  ctx.lineTo(-6,16.5+sway*0.5); ctx.lineTo(-10,12.5); ctx.lineTo(-13,14+sway*0.3);
+  ctx.moveTo(-9*bulk,-10+bob); ctx.lineTo(9*bulk,-10+bob);
+  ctx.lineTo(13*bulk,12+sway*0.4);
+  ctx.lineTo(9*bulk,16+sway); ctx.lineTo(5,11.5); ctx.lineTo(1,17+sway*0.7); ctx.lineTo(-3,12);
+  ctx.lineTo(-6,16.5+sway*0.5); ctx.lineTo(-10*bulk,12.5); ctx.lineTo(-13*bulk,14+sway*0.3);
   ctx.closePath(); ctx.fill();
-  ctx.fillStyle="#171226"; ctx.beginPath(); ctx.moveTo(-9,-10+bob); ctx.lineTo(0,-4+bob); ctx.lineTo(9,-10+bob); ctx.lineTo(7,8); ctx.lineTo(-7,8); ctx.closePath(); ctx.fill();
-  // Gold rune embroidery along the cloak front and hem (tiny glowing glyphs)
-  ctx.fillStyle="#e8b34d"; ctx.shadowColor="#c9973f"; ctx.shadowBlur=3;
-  const glyphs=[[-5,-2],[0,1],[5,-2],[-4,6],[1,8],[5,5]];
-  for(const gpos of glyphs){ ctx.save(); ctx.translate(gpos[0],gpos[1]+bob*0.5); ctx.rotate((gpos[0]*7+gpos[1]*3)%2-1);
-    ctx.fillRect(-0.7,-2.2,1.4,4.4); ctx.fillRect(-2.2,-0.7,4.4,1.4); ctx.restore(); }
-  ctx.shadowBlur=0;
-  ctx.fillStyle="#c9973f"; ctx.fillRect(-8,5+bob,16,2.6); // belt
-  // Pointed ears sticking out of the hood
-  ctx.fillStyle="#d9a878";
-  ctx.beginPath(); ctx.moveTo(-8,-16+bob); ctx.lineTo(-15,-21+bob); ctx.lineTo(-9,-11+bob); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(8,-16+bob); ctx.lineTo(15,-21+bob); ctx.lineTo(9,-11+bob); ctx.closePath(); ctx.fill();
+  ctx.fillStyle=th.inner; ctx.beginPath(); ctx.moveTo(-9*bulk,-10+bob); ctx.lineTo(0,-4+bob); ctx.lineTo(9*bulk,-10+bob); ctx.lineTo(7,8); ctx.lineTo(-7,8); ctx.closePath(); ctx.fill();
+  if(style==="stone"){
+    // Shoulder pauldrons + glowing lava cracks across the armour front
+    ctx.fillStyle="#55504a";
+    ctx.beginPath(); ctx.arc(-11,-8+bob,5.4,0,6.29); ctx.arc(11,-8+bob,5.4,0,6.29); ctx.fill();
+    ctx.fillStyle="#6a655b"; ctx.beginPath(); ctx.arc(-11.8,-9.4+bob,2.4,0,6.29); ctx.arc(10.2,-9.4+bob,2.4,0,6.29); ctx.fill();
+    ctx.strokeStyle=th.spell; ctx.shadowColor=th.spell; ctx.shadowBlur=4; ctx.lineWidth=1.3;
+    ctx.beginPath(); ctx.moveTo(-5,-6+bob); ctx.lineTo(-2,-1); ctx.lineTo(-4,4); ctx.moveTo(5,-5+bob); ctx.lineTo(3,0); ctx.lineTo(5,5); ctx.moveTo(0,-8+bob); ctx.lineTo(0,-3); ctx.stroke(); ctx.shadowBlur=0;
+  } else if(style==="life"){
+    // Vine embroidery curling up the cloak front + small leaves
+    ctx.strokeStyle="#5ce68a"; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(-5,8); ctx.quadraticCurveTo(-7,0,-3,-5+bob); ctx.moveTo(5,8); ctx.quadraticCurveTo(7,1,3,-4+bob); ctx.stroke();
+    ctx.fillStyle="#7ae28a";
+    [[-6,2],[6,3],[-3,-3],[4,-6]].forEach((lp,i)=>{ ctx.save(); ctx.translate(lp[0],lp[1]+bob*0.5); ctx.rotate(i*1.3+t*0.6); ctx.beginPath(); ctx.ellipse(0,0,2.4,1.3,0,0,6.29); ctx.fill(); ctx.restore(); });
+  } else {
+    // Rune embroidery along the cloak front (tiny glowing glyphs in the guild trim colour)
+    ctx.fillStyle=th.spellLight; ctx.shadowColor=th.trim; ctx.shadowBlur=3;
+    const glyphs=[[-5,-2],[0,1],[5,-2],[-4,6],[1,8],[5,5]];
+    for(const gpos of glyphs){ ctx.save(); ctx.translate(gpos[0],gpos[1]+bob*0.5); ctx.rotate((gpos[0]*7+gpos[1]*3)%2-1);
+      ctx.fillRect(-0.7,-2.2,1.4,4.4); ctx.fillRect(-2.2,-0.7,4.4,1.4); ctx.restore(); }
+    ctx.shadowBlur=0;
+  }
+  ctx.fillStyle=th.trim; ctx.fillRect(-8,5+bob,16,2.6); // belt
+  // Pointed elf ears (hidden under the Shadow mask hood and the Stone armour hood)
+  if(style!=="shadow"&&style!=="stone"){
+    ctx.fillStyle=th.skin;
+    ctx.beginPath(); ctx.moveTo(-8,-16+bob); ctx.lineTo(-15,-21+bob); ctx.lineTo(-9,-11+bob); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(8,-16+bob); ctx.lineTo(15,-21+bob); ctx.lineTo(9,-11+bob); ctx.closePath(); ctx.fill();
+  }
   // Face in hood shadow
-  ctx.fillStyle="#caa27a"; ctx.beginPath(); ctx.arc(0,-14+bob,7.6,0,6.29); ctx.fill();
+  ctx.fillStyle=th.skin; ctx.beginPath(); ctx.arc(0,-14+bob,7.6,0,6.29); ctx.fill();
   ctx.fillStyle="rgba(10,6,16,.55)"; ctx.beginPath(); ctx.arc(0,-15.5+bob,7.2,Math.PI*1.08,Math.PI*1.92); ctx.lineTo(7,-15.5+bob); ctx.closePath(); ctx.fill();
-  // Beaded beard: grey strands with coloured beads
-  ctx.strokeStyle="#b9b3a6"; ctx.lineWidth=2.2;
-  ctx.beginPath(); ctx.moveTo(-3.4,-9+bob); ctx.lineTo(-3,-2+bob); ctx.moveTo(0,-8.6+bob); ctx.lineTo(0.4,-1+bob); ctx.moveTo(3.4,-9+bob); ctx.lineTo(3.2,-2.4+bob); ctx.stroke();
-  const beadCols=["#e23b3b","#3b7de2","#ffd34d","#3ae2a8","#b45cff","#ff9a3c"];
-  [[-3,-4.5],[0.2,-4],[3.3,-4.8],[-3.1,-1.6],[0.5,-0.8],[3.2,-2]].forEach((bp,i)=>{ ctx.fillStyle=beadCols[i%beadCols.length]; ctx.beginPath(); ctx.arc(bp[0],bp[1]+bob,1.35,0,6.29); ctx.fill(); });
-  // Hood: dark, pointed, with gold rune trim
-  ctx.fillStyle="#221b38";
+  if(style==="ember"){
+    // Beaded beard: grey strands with coloured beads
+    ctx.strokeStyle="#b9b3a6"; ctx.lineWidth=2.2;
+    ctx.beginPath(); ctx.moveTo(-3.4,-9+bob); ctx.lineTo(-3,-2+bob); ctx.moveTo(0,-8.6+bob); ctx.lineTo(0.4,-1+bob); ctx.moveTo(3.4,-9+bob); ctx.lineTo(3.2,-2.4+bob); ctx.stroke();
+    const beadCols=["#e23b3b","#3b7de2","#ffd34d","#3ae2a8","#b45cff","#ff9a3c"];
+    [[-3,-4.5],[0.2,-4],[3.3,-4.8],[-3.1,-1.6],[0.5,-0.8],[3.2,-2]].forEach((bp,i)=>{ ctx.fillStyle=beadCols[i%beadCols.length]; ctx.beginPath(); ctx.arc(bp[0],bp[1]+bob,1.35,0,6.29); ctx.fill(); });
+  } else if(style==="shadow"){
+    // Cloth mask over the lower face, violet trim
+    ctx.fillStyle="#150c22"; ctx.beginPath(); ctx.arc(0,-12.4+bob,6.9,Math.PI*0.12,Math.PI*0.88); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle=th.trim; ctx.lineWidth=1.1; ctx.beginPath(); ctx.arc(0,-12.6+bob,6.6,Math.PI*0.2,Math.PI*0.8); ctx.stroke();
+  } else if(style==="stone"){
+    // Metal war-mask plate over the lower face with a breathing slit
+    ctx.fillStyle="#5c574f"; ctx.beginPath(); ctx.moveTo(-5.6,-11.5+bob); ctx.lineTo(5.6,-11.5+bob); ctx.lineTo(3.6,-5.5+bob); ctx.lineTo(-3.6,-5.5+bob); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="#2c2a26"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(0,-11+bob); ctx.lineTo(0,-6.4+bob); ctx.stroke();
+    ctx.strokeStyle=th.spell; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(-5,-9+bob); ctx.lineTo(-2.4,-7.6+bob); ctx.stroke();
+  } else if(style==="life"){
+    // Leaf circlet across the brow
+    ctx.fillStyle="#5ce68a";
+    [[-4.4,-18.6],[0,-19.6],[4.4,-18.6]].forEach((lp,i)=>{ ctx.save(); ctx.translate(lp[0],lp[1]+bob); ctx.rotate((i-1)*0.5); ctx.beginPath(); ctx.ellipse(0,0,2.5,1.3,0,0,6.29); ctx.fill(); ctx.restore(); });
+  }
+  // Hood: pointed, with guild trim. Stone gets an armoured, squared hood.
+  ctx.fillStyle=th.hood;
   ctx.beginPath(); ctx.moveTo(-10.5,-13+bob); ctx.quadraticCurveTo(-11,-24+bob,-2,-27+bob);
   ctx.quadraticCurveTo(1,-31+bob,3.5,-27.5+bob); ctx.quadraticCurveTo(11,-24+bob,10.5,-13+bob);
   ctx.quadraticCurveTo(4,-18.5+bob,0,-18.5+bob); ctx.quadraticCurveTo(-4,-18.5+bob,-10.5,-13+bob); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle="#c9973f"; ctx.lineWidth=1.3; ctx.beginPath(); ctx.moveTo(-9,-14.5+bob); ctx.quadraticCurveTo(0,-19.5+bob,9,-14.5+bob); ctx.stroke();
-  // Glowing orange eyes under the hood
-  ctx.fillStyle="#ffb35c"; ctx.shadowColor="#ff7a1a"; ctx.shadowBlur=7;
-  ctx.beginPath(); ctx.ellipse(-2.8,-14.6+bob,1.7,1.15,0,0,6.29); ctx.ellipse(2.8,-14.6+bob,1.7,1.15,0,0,6.29); ctx.fill();
+  ctx.strokeStyle=th.trim; ctx.lineWidth=1.3; ctx.beginPath(); ctx.moveTo(-9,-14.5+bob); ctx.quadraticCurveTo(0,-19.5+bob,9,-14.5+bob); ctx.stroke();
+  if(style==="moon"){
+    // Small glowing crescent on the hood
+    ctx.fillStyle=th.spellLight; ctx.shadowColor=th.spell; ctx.shadowBlur=5;
+    ctx.beginPath(); ctx.arc(0,-23.4+bob,2.7,0,6.29); ctx.fill();
+    ctx.shadowBlur=0; ctx.fillStyle=th.hood; ctx.beginPath(); ctx.arc(1.2,-24.1+bob,2.3,0,6.29); ctx.fill();
+  }
+  // Glowing eyes under the hood, in the guild colour
+  ctx.fillStyle=th.eye; ctx.shadowColor=th.spell; ctx.shadowBlur=7;
+  ctx.beginPath(); ctx.ellipse(-2.8,-14.6+bob,1.7,style==="stone"?0.85:1.15,0,0,6.29); ctx.ellipse(2.8,-14.6+bob,1.7,style==="stone"?0.85:1.15,0,0,6.29); ctx.fill();
   ctx.shadowBlur=0;
-  // Fire in all four hands
-  hands.forEach((hx,i)=>drawFlame(hx[0],hx[1],p.ascendT>0?1.35:1,t,i*1.7));
-  // Flaming rune vortex above the head while casting / ascending
+  // All FOUR hands carry the guild's power: fire (Emberflame), green nature wisps (Lifeweaver),
+  // blue moon wisps (Moonweaver), armoured lava hands (Stoneheart) — and for the Whispering
+  // Shadows, a curved dagger wreathed in purple energy in EVERY hand (four daggers, not two).
+  hands.forEach((hx,i)=>{
+    if(style==="shadow"){
+      drawFlame(hx[0],hx[1],0.55,t,i*1.7,flamePal); // purple energy curling around the fist
+      const rot=i<2?(i===0?-2.3:-0.8):p.aim+0.5+(i===2?-0.25:0.25);
+      ctx.save(); ctx.translate(hx[0],hx[1]); ctx.rotate(rot);
+      ctx.fillStyle="#241631"; ctx.fillRect(0,-1.4,4.6,2.8); // handle
+      ctx.fillStyle="#d9d9e6"; ctx.shadowColor="#b45cff"; ctx.shadowBlur=4;
+      ctx.beginPath(); ctx.moveTo(4.4,1.6); ctx.quadraticCurveTo(11,2.6,14.6,-2.2); ctx.quadraticCurveTo(10,-0.6,4.8,-1.2); ctx.closePath(); ctx.fill();
+      ctx.shadowBlur=0; ctx.restore();
+    } else {
+      if(style==="stone"){ // armoured gauntlet on every one of the four hands, lava crack glowing
+        ctx.fillStyle="#55504a"; ctx.beginPath(); ctx.arc(hx[0],hx[1],3.8,0,6.29); ctx.fill();
+        ctx.strokeStyle=th.spell; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(hx[0]-2.4,hx[1]-1); ctx.lineTo(hx[0]+0.4,hx[1]+1.4); ctx.lineTo(hx[0]+2.6,hx[1]-0.6); ctx.stroke();
+      }
+      drawFlame(hx[0],hx[1],(p.ascendT>0?1.35:1)*(style==="stone"?1.15:1),t,i*1.7,flamePal);
+    }
+  });
+  // Rune vortex above the head while casting / ascending, in the guild colours
   if(p.castT>0||p.ascendT>0){
     const vy=-34+bob, rot=t*(p.ascendT>0?3.4:5.2), R=p.ascendT>0?17:13;
     ctx.save(); ctx.translate(0,vy);
-    ctx.strokeStyle="rgba(255,140,50,.85)"; ctx.lineWidth=1.8;
+    if(style==="shadow"){ ctx.fillStyle="rgba(140,70,220,.13)"; ctx.beginPath(); ctx.arc(0,0,R+6,0,6.29); ctx.fill(); }
+    ctx.strokeStyle=th.spell; ctx.globalAlpha=0.9; ctx.lineWidth=1.8;
     ctx.beginPath(); ctx.arc(0,0,R,rot,rot+4.4); ctx.stroke();
     ctx.beginPath(); ctx.arc(0,0,R*0.62,-rot*1.3,-rot*1.3+3.6); ctx.stroke();
+    ctx.globalAlpha=1;
     for(let i=0;i<6;i++){ const a=rot+i*1.047, gx=Math.cos(a)*R, gy=Math.sin(a)*R*0.92;
-      ctx.save(); ctx.translate(gx,gy); ctx.rotate(a+1.57);
-      ctx.fillStyle=i%2?"#ffd34d":"#ff9a3c"; ctx.shadowColor="#ff7a1a"; ctx.shadowBlur=5;
-      ctx.fillRect(-0.8,-2.6,1.6,5.2); ctx.fillRect(-2.4,-0.8,4.8,1.6); ctx.restore(); }
+      if(style==="life"){ ctx.save(); ctx.translate(gx,gy); ctx.rotate(a+t); ctx.fillStyle=i%2?"#5ce68a":"#c0ffd8"; ctx.shadowColor="#3ae27a"; ctx.shadowBlur=4; ctx.beginPath(); ctx.ellipse(0,0,3,1.6,0,0,6.29); ctx.fill(); ctx.restore(); }
+      else if(style==="stone"){ ctx.save(); ctx.translate(gx,gy); ctx.rotate(a); ctx.fillStyle="#6a655b"; ctx.fillRect(-2.2,-2.2,4.4,4.4); ctx.fillStyle=th.spell; ctx.fillRect(-0.8,-0.8,1.6,1.6); ctx.restore(); }
+      else { ctx.save(); ctx.translate(gx,gy); ctx.rotate(a+1.57);
+        ctx.fillStyle=i%2?th.spellLight:th.spell; ctx.shadowColor=th.spell; ctx.shadowBlur=5;
+        ctx.fillRect(-0.8,-2.6,1.6,5.2); ctx.fillRect(-2.4,-0.8,4.8,1.6); ctx.restore(); } }
     ctx.shadowBlur=0;
-    drawFlame(0,-2,0.8,t,3.1);
+    if(style==="moon"){
+      ctx.fillStyle=th.spellLight; ctx.shadowColor=th.spell; ctx.shadowBlur=6;
+      ctx.beginPath(); ctx.arc(0,-R-4.5,3.1,0,6.29); ctx.fill(); ctx.shadowBlur=0;
+      ctx.fillStyle="rgba(10,10,20,.92)"; ctx.beginPath(); ctx.arc(1.5,-R-5.4,2.6,0,6.29); ctx.fill();
+    }
+    drawFlame(0,-2,0.8,t,3.1,flamePal);
     ctx.restore();
   }
-  if(p.ascendT>0){ ctx.strokeStyle="rgba(255,211,77,.75)"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,-4,25+Math.sin(t*6)*3,0,6.29); ctx.stroke(); }
+  if(p.ascendT>0){ ctx.strokeStyle=th.spellLight; ctx.globalAlpha=0.75; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,-4,25+Math.sin(t*6)*3,0,6.29); ctx.stroke(); ctx.globalAlpha=1; }
   ctx.restore();
 }
 // ---------- Minimap (fog of war) ----------
@@ -1486,15 +1783,17 @@ function refreshOrbs(){
   mp.querySelector(".num").textContent=Math.floor(W.player.mp)+" / "+maxMp();
 }
 let petBarCache="";
+
 function refreshPetBar(){
   const bar=$("petbar");
-  if(!W||(!W.fox&&!W.pet)){ bar.style.display="none"; petBarCache=""; return; }
+  if(!W||(!W.starter&&!W.pet)){ bar.style.display="none"; petBarCache=""; return; }
   bar.style.display="block";
   let html="";
-  if(W.fox&&G.fox){
-    html+= W.fox.dead
-      ? "<b>🦊 Parázs</b> — visszatér "+Math.ceil(W.fox.reviveT)+" mp múlva"
-      : "<b>🦊 Parázs</b> "+G.fox.level+". szint · Élet: "+Math.max(0,Math.ceil(W.fox.hp))+"/"+W.fox.maxHp+" · 🔥 aura";
+  if(W.starter&&G.starter&&G.starter.type){
+    const def=W.starter.def||starterDef();
+    html+= W.starter.dead
+      ? "<b>"+def.icon+" "+esc(def.shortName)+"</b> — visszatér "+Math.ceil(W.starter.reviveT)+" mp múlva"
+      : "<b>"+def.icon+" "+esc(def.shortName)+"</b> "+(G.starter.level||1)+". szint · Élet: "+Math.max(0,Math.ceil(W.starter.hp))+"/"+W.starter.maxHp+" · "+def.auraTag;
   }
   if(W.pet&&G.pet){
     const pet=W.pet;
@@ -1577,44 +1876,52 @@ function openCharacter(){
 function comboHelp(){
   return "<h3>Elemi kombók</h3><p>❄️ Fagy + 🔥 Tűz = 💨 <b>Gőzrobbanás</b> · ❄️ Fagy + ⚡ Villám = 🧊 <b>Szilánk-sokk</b> · 🔥 Tűz + ⚡ Villám = 🔮 <b>Plazmakisülés</b>. Előbb jelöld meg a célpontot az egyik elemmel, majd üsd a másikkal — a kombó bónusz sebzést ad.</p>";
 }
+
 function guildHtml(){
   const g=guildDef();
   if(!g) return "<h3>⚜️ Céh</h3><p>Még nem választottál céhet. <button class='btn' onclick='openGuildChooser()'>Céh választása</button></p>";
-  return "<h3>⚜️ Céh: "+g.icon+" "+esc(g.name)+"</h3><p><b style='color:#ffd34d'>"+esc(g.trait)+"</b> · Bónusz: "+esc(g.bonus)+"<br><span class='small'>"+esc(g.passive)+"</span></p>";
+  const comp=starterDef();
+  return "<h3>⚜️ Céh: "+g.icon+" "+esc(g.name)+"</h3><p><b style='color:#ffd34d'>"+esc(g.trait)+"</b> · Bónusz: "+esc(g.bonus)+"<br>"+
+    "<span style='display:inline-block;width:11px;height:11px;border-radius:50%;background:"+g.palette.spell+";box-shadow:0 0 8px "+g.palette.spell+";vertical-align:-1px'></span> Varázslat színe: "+esc(g.spellLabel)+" · Kezdő társ: "+comp.icon+" "+esc(comp.name)+"<br><span class='small'>"+esc(g.passive)+"</span></p>";
 }
 function companionUpgradeBtns(kind, mode){
   return "<div class='btnrow'><button class='btn' onclick='companionUpgrade(\""+kind+"\",\"atk\",\""+mode+"\")'>⬆️ Támadás + (300 🪙)</button>"+
     "<button class='btn' onclick='companionUpgrade(\""+kind+"\",\"hp\",\""+mode+"\")'>⬆️ Élet + (300 🪙)</button>"+
     "<button class='btn' onclick='companionUpgrade(\""+kind+"\",\"spd\",\""+mode+"\")'>⬆️ Sebesség + (300 🪙)</button></div>";
 }
+
 function companionsHtml(mode){
-  let h="<h3>🦊 Társak</h3>";
-  // Parazs — always with the hero, in her own slot
-  h+="<div class='shopitem'><div style='font-size:26px'>🦊</div><div class='grow'><b>Parázs, a Tűzróka</b> — kezdő társad (külön társ-hely)<br>"+
-    "<span class='small'>"+G.fox.level+". szint · Támadás: "+foxDamage()+" · Élet: "+foxMaxHp()+" · Fejlesztések — támadás: "+(G.fox.upgradeAtk||0)+", élet: "+(G.fox.upgradeHp||0)+", sebesség: "+(G.fox.upgradeSpd||0)+"<br>"+
-    "Tűz aura: +10% tűzsebzés és égés a közeli ellenségeken. Aktív képesség: Lángcsóva. Követ barlangokba is; ha elesik, 15 mp múlva visszatér.</span></div></div>"+
-    companionUpgradeBtns("fox",mode);
-  // Level-10 pet — separate slot, the fox stays either way
+  ensureStarterCompanion();
+  const def=starterDef(), st=G.starter||{level:1,upgradeAtk:0,upgradeHp:0,upgradeSpd:0};
+  let h="<h3>"+def.icon+" Társak</h3>";
+  // Guild starter companion — always with the hero, in its own slot
+  h+="<div class='shopitem'><div style='font-size:26px'>"+def.icon+"</div><div class='grow'><b>"+esc(def.name)+"</b> — céhed kezdő társa (külön társ-hely)<br>"+
+    "<span class='small'>"+(st.level||1)+". szint · Támadás: "+starterDamage()+" · Élet: "+starterMaxHp()+" · Fejlesztések — támadás: "+(st.upgradeAtk||0)+", élet: "+(st.upgradeHp||0)+", sebesség: "+(st.upgradeSpd||0)+"<br>"+
+    esc(def.auraDesc)+" "+esc(def.abilityDesc)+" Követ barlangokba is; ha elesik, 15 mp múlva visszatér.</span></div></div>"+
+    companionUpgradeBtns("starter",mode);
+  // Level-10 pet — separate slot, the starter companion stays either way
   if(G.pet){ const cur=PET_TYPES.find(p=>p.id===G.pet.type);
     h+="<div class='shopitem'><div style='font-size:26px'>"+cur.icon+"</div><div class='grow'><b>"+cur.name+"</b> — Mírától vett társad (második társ-hely)<br>"+
       "<span class='small'>"+G.pet.level+". szint · Támadás: "+petDamage()+" · Fejlesztések — támadás: "+(G.pet.upgradeAtk||0)+", élet: "+(G.pet.upgradeHp||0)+", sebesség: "+(G.pet.upgradeSpd||0)+(G.pet.awakened?" · ✨ FELÉBRESZTVE":"")+"</span></div></div>"+
       companionUpgradeBtns("pet",mode);
   } else {
-    h+="<p class='small'>Második társ-hely: 10. szinttől Míránál vehetsz magad mellé Parázsfarkast, Rúnabaglyot vagy Kőgólemet — Parázs akkor is veled marad, külön helyen.</p>";
+    h+="<p class='small'>Második társ-hely: 10. szinttől Míránál vehetsz magad mellé Parázsfarkast, Rúnabaglyot vagy Kőgólemet — "+esc(def.shortName)+" akkor is veled marad, külön helyen.</p>";
   }
   return h;
 }
+
 function companionUpgrade(kind, stat, mode){
-  const data = kind==="fox"? G.fox : G.pet;
+  if(kind!=="pet") ensureStarterCompanion();
+  const data = kind==="pet"? G.pet : G.starter;
   if(!data) return;
   if(G.player.gold<300){ toast("300 arany kell a fejlesztéshez."); return; }
   G.player.gold-=300;
   if(stat==="atk") data.upgradeAtk=(data.upgradeAtk||0)+1;
   if(stat==="hp"){ data.upgradeHp=(data.upgradeHp||0)+1;
-    if(kind==="fox"&&W.fox){ W.fox.maxHp=foxMaxHp(); W.fox.hp=Math.min(W.fox.maxHp,W.fox.hp+12); }
-    if(kind==="pet"&&W.pet){ W.pet.maxHp+=12; W.pet.hp+=12; } }
+    if(kind==="pet"&&W.pet){ W.pet.maxHp+=12; W.pet.hp+=12; }
+    else if(W.starter){ W.starter.maxHp=starterMaxHp(); W.starter.hp=Math.min(W.starter.maxHp,W.starter.hp+12); } }
   if(stat==="spd") data.upgradeSpd=(data.upgradeSpd||0)+1;
-  toast(kind==="fox"? "🦊 Parázs fejlesztve!" : "🐾 Társ fejlesztve!");
+  toast(kind==="pet"? "🐾 Társ fejlesztve!" : starterDef().icon+" "+starterDef().shortName+" fejlesztve!");
   AudioSys.coin(); saveGame();
   if(mode==="mira"){ const m=W.world.npcs.find(n=>n.id==="mira"); if(m) openNpc(m); else openCharacter(); }
   else openCharacter();
@@ -1726,21 +2033,24 @@ function openNpc(npc){
     "<div class='btnrow'><button class='btn ghost' onclick='closePanel()'>Búcsú</button></div>");
   updateHUD();
 }
+
 function petShopHtml(){
-  // Parazs, the fire fox, is always manageable here — she has her own companion slot from the start.
-  let h="<h3>🦊 Parázs, a Tűzróka — kezdő társad</h3>"+
-    "<p>Parázs a játék eleje óta veled van, külön társ-helyen — akkor is marad, ha később másik állatot veszel. "+
-    "Szint: "+G.fox.level+" · támadás-fejlesztés: "+(G.fox.upgradeAtk||0)+" · élet: "+(G.fox.upgradeHp||0)+" · sebesség: "+(G.fox.upgradeSpd||0)+"</p>"+
-    companionUpgradeBtns("fox","mira")+
-    "<p class='small'>Parázs veled szintet lép, tűz aurája erősíti a tűzvarázslataidat, aktív képessége a Lángcsóva, követ barlangokba is, és ha elesik, 15 mp múlva visszatér.</p>";
-  if(G.player.level<10){ h+="<h3>🐾 További társak</h3><p>Míra további társakat 10. szinttől ad melléd — Parázs mellé, egy második társ-helyre. Jelenlegi szinted: "+G.player.level+".</p>"; return h; }
+  // The guild starter companion is always manageable here — it has its own companion slot from the start.
+  ensureStarterCompanion();
+  const def=starterDef(), st=G.starter||{level:1,upgradeAtk:0,upgradeHp:0,upgradeSpd:0};
+  let h="<h3>"+def.icon+" "+esc(def.name)+" — céhed kezdő társa</h3>"+
+    "<p>"+esc(def.shortName)+" a játék eleje óta veled van, külön társ-helyen — akkor is marad, ha később másik állatot veszel. "+
+    "Szint: "+(st.level||1)+" · támadás-fejlesztés: "+(st.upgradeAtk||0)+" · élet: "+(st.upgradeHp||0)+" · sebesség: "+(st.upgradeSpd||0)+"</p>"+
+    companionUpgradeBtns("starter","mira")+
+    "<p class='small'>"+esc(def.desc)+" "+esc(def.auraDesc)+" "+esc(def.abilityDesc)+" Követ barlangokba is, és ha elesik, 15 mp múlva visszatér.</p>";
+  if(G.player.level<10){ h+="<h3>🐾 További társak</h3><p>Míra további társakat 10. szinttől ad melléd — "+esc(def.shortName)+" mellé, egy második társ-helyre. Jelenlegi szinted: "+G.player.level+".</p>"; return h; }
   h+="<h3>🐾 Válassz második társat</h3>";
   if(G.pet){ const cur=PET_TYPES.find(p=>p.id===G.pet.type);
     h+="<p>Második társad: <b>"+cur.icon+" "+cur.name+"</b> · "+G.pet.level+". szint · támadás-fejlesztés: "+(G.pet.upgradeAtk||0)+" · élet: "+(G.pet.upgradeHp||0)+" · sebesség: "+(G.pet.upgradeSpd||0)+
       (G.pet.awakened?" · ✨ <b>FELÉBRESZTVE</b>":"")+"</p>"+
       companionUpgradeBtns("pet","mira")+
       (!G.pet.awakened? "<div class='btnrow'><button class='btn' onclick='petAwaken()'>✨ Awakening — második társ (1500 🪙 + 5 rúnakő)</button></div>":"")+
-      "<p class='small'>A második társ passzív aurát ad, 10–16 mp-enként aktív képességet használ, és ha elesik, 15 mp múlva visszatér. Parázs és a második társad egyszerre vannak melletted, külön-külön fejleszthetők.</p>";
+      "<p class='small'>A második társ passzív aurát ad, 10–16 mp-enként aktív képességet használ, és ha elesik, 15 mp múlva visszatér. "+esc(def.shortName)+" és a második társad egyszerre vannak melletted, külön-külön fejleszthetők.</p>";
   }
   for(const t of PET_TYPES){
     const owned=G.pet&&G.pet.type===t.id;
@@ -1754,7 +2064,7 @@ function buyPet(id){
   if(G.player.gold<t.price){ toast("Nincs elég aranyad ("+t.price+" 🪙 kell)."); return; }
   G.player.gold-=t.price;
   G.pet={type:id, level:Math.max(1,G.player.level-2), xp:0, awakened:false, upgradeAtk:0, upgradeHp:0, upgradeSpd:0};
-  spawnPet(); toast("🐾 Új második társad: "+t.name+"! Parázs is veled marad, külön társ-helyen."); AudioSys.levelup();
+  spawnPet(); toast("🐾 Új második társad: "+t.name+"! "+starterDef().shortName+" is veled marad, külön társ-helyen."); AudioSys.levelup();
   openNpc(W.world.npcs.find(n=>n.id==="mira")); updateHUD(); saveGame();
 }
 function petUpgrade(kind){
@@ -1870,7 +2180,7 @@ function importSave(){
     G=migrateSave(obj); saveGame();
     closePanel(); startChapter(false);
     toast("📥 Mentés importálva! Jó játékot, "+G.player.level+". szintű varázsló.");
-    if(!G.guild){ pendingPrologue=false; openGuildChooser(); toast("🦊 Parázs, a Tűzróka mostantól veled tart!"); }
+    if(!G.guild){ pendingPrologue=false; openGuildChooser(); toast("⚜️ Válassz céhet — a kezdő társad automatikusan a céhed társa lesz!"); } else ensureStarterCompanion();
   }catch(e){ toast("⚠️ Érvénytelen mentéskód."); }
 }
 function wipeSave(){
@@ -1933,7 +2243,7 @@ function startChapter(keepPosition){
   if(keepPosition&&hadW&&G.chapterChangedFlag){ W.player.x=world.camp.x; W.player.y=world.camp.y; G.chapterChangedFlag=false; }
   W.player.hp=maxHp(); W.player.mp=maxMp();
   spawnEnemiesFromCamps();
-  spawnFox();
+  ensureStarterCompanion(); spawnStarter();
   spawnPet();
   // Spawn boss if current quest step is a boss fight of this chapter
   const q=currentQuest();
@@ -1995,30 +2305,162 @@ $("btnPause").addEventListener("click",()=>openPause());
 document.addEventListener("pointerdown",()=>AudioSys.init(),{once:false});
 // ---------- Guild choice & prologue ----------
 let pendingPrologue=false;
-function openGuildChooser(){
-  const cards=GUILDS.map(g=>
-    "<div class='epicard'><h3>"+g.icon+" "+esc(g.name)+"</h3>"+
-    "<p><b style='color:#ffd34d'>Tulajdonság: "+esc(g.trait)+"</b> · <b>Bónusz: "+esc(g.bonus)+"</b></p>"+
-    "<p>"+esc(g.desc)+"</p><p class='small'>"+esc(g.passive)+"</p>"+
-    "<div class='btnrow'><button class='btn' onclick='chooseGuild(\""+g.id+"\")'>⚜️ Csatlakozom: "+esc(g.name)+"</button></div></div>").join("");
-  openPanel("<h2>⚜️ Válassz céhet!</h2><div class='sub'>Minden céh egy emberi tulajdonságot képvisel, és kezdő bónuszt meg egy passzív képességet ad. A választásod végleges — a céhed a Karakter panelben is látszik majd.</div>"+cards);
+
+function paintGuildPortrait(cv, guildId){
+  const g=GUILDS.find(x=>x.id===guildId); if(!g) return;
+  const comp=STARTER_TYPES.find(x=>x.id===g.companionId), th=g.palette;
+  const c=cv.getContext("2d"), Wd=cv.width, Hd=cv.height;
+  const bg=c.createLinearGradient(0,0,0,Hd); bg.addColorStop(0,"#151022"); bg.addColorStop(1,th.inner);
+  c.fillStyle=bg; c.fillRect(0,0,Wd,Hd);
+  c.fillStyle="rgba(0,0,0,.35)";
+  c.beginPath(); c.ellipse(Wd*0.34,Hd*0.9,Wd*0.27,11,0,0,6.29); c.fill();
+  c.beginPath(); c.ellipse(Wd*0.79,Hd*0.9,54,9,0,0,6.29); c.fill();
+  const pf=(x,y,sc)=>{ c.save(); c.translate(x,y); c.scale(sc,sc);
+    c.fillStyle=th.spell; c.beginPath(); c.moveTo(0,5); c.quadraticCurveTo(-5,0,-2,-6); c.quadraticCurveTo(0,-10,0,-12); c.quadraticCurveTo(1,-9,3,-5); c.quadraticCurveTo(5,0,0,5); c.fill();
+    c.fillStyle=th.spellLight; c.beginPath(); c.moveTo(0,3.4); c.quadraticCurveTo(-3,-0.4,-1,-4); c.quadraticCurveTo(0,-6.4,0.6,-4); c.quadraticCurveTo(3,-0.2,0,3.4); c.fill();
+    c.fillStyle="#fff"; c.beginPath(); c.arc(0,0.6,1.5,0,6.29); c.fill(); c.restore(); };
+  // Rune vortex above the hero
+  const vx=Wd*0.34, vy=46;
+  c.strokeStyle=th.spell; c.lineWidth=3; c.globalAlpha=.92;
+  c.beginPath(); c.arc(vx,vy,32,0.4,5.2); c.stroke();
+  c.beginPath(); c.arc(vx,vy,20,2.4,6.8); c.stroke(); c.globalAlpha=1;
+  c.fillStyle=th.spellLight;
+  for(let i=0;i<8;i++){ const a=i*0.785+0.4; c.save(); c.translate(vx+Math.cos(a)*32,vy+Math.sin(a)*32); c.rotate(a+1.57); c.fillRect(-1.3,-4.2,2.6,8.4); c.fillRect(-3.8,-1.3,7.6,2.6); c.restore(); }
+  if(g.id==="moon"){ c.fillStyle=th.spellLight; c.beginPath(); c.arc(vx+40,vy-24,6,0,6.29); c.fill(); c.fillStyle="#151022"; c.beginPath(); c.arc(vx+43,vy-26,5,0,6.29); c.fill(); }
+  if(g.id==="life"){ c.fillStyle="#5ce68a"; [[vx-44,vy+8],[vx+46,vy+2],[vx-30,vy-26]].forEach(pt=>{ c.beginPath(); c.ellipse(pt[0],pt[1],5,2.6,0.6,0,6.29); c.fill(); }); }
+  // Hero, front view: four arms, cloak, hood, glowing eyes
+  const hx=vx, base=Hd*0.94;
+  c.strokeStyle=th.hood; c.lineWidth=10; c.lineCap="round";
+  c.beginPath();
+  c.moveTo(hx-15,base-84); c.lineTo(hx-46,base-122);
+  c.moveTo(hx+15,base-84); c.lineTo(hx+46,base-122);
+  c.moveTo(hx-14,base-66); c.lineTo(hx-36,base-44);
+  c.moveTo(hx+14,base-66); c.lineTo(hx+36,base-44);
+  c.stroke();
+  const handPos=[[hx-46,base-122],[hx+46,base-122],[hx-36,base-44],[hx+36,base-44]];
+  handPos.forEach((hp,i)=>{
+    if(g.id==="shadow"){ // four arms, four curved daggers wreathed in purple energy — never two
+      pf(hp[0],hp[1],0.6);
+      c.save(); c.translate(hp[0],hp[1]); c.rotate([-2.4,-0.7,2.6,0.5][i]);
+      c.fillStyle="#241631"; c.fillRect(0,-2,6,4);
+      c.fillStyle="#d9d9e6"; c.shadowColor="#b45cff"; c.shadowBlur=5; c.beginPath(); c.moveTo(6,2); c.quadraticCurveTo(16,3,21,-4); c.quadraticCurveTo(13,-1,7,-2); c.closePath(); c.fill(); c.shadowBlur=0; c.restore(); }
+    else pf(hp[0],hp[1],1.15);
+  });
+  // Cloak / armour body
+  c.fillStyle=th.cloak;
+  c.beginPath(); c.moveTo(hx-19,base-92); c.lineTo(hx+19,base-92); c.lineTo(hx+27,base-4); c.lineTo(hx+18,base); c.lineTo(hx+8,base-8); c.lineTo(hx,base); c.lineTo(hx-9,base-7); c.lineTo(hx-18,base-1); c.lineTo(hx-27,base-5); c.closePath(); c.fill();
+  c.fillStyle=th.inner; c.beginPath(); c.moveTo(hx-12,base-90); c.lineTo(hx,base-78); c.lineTo(hx+12,base-90); c.lineTo(hx+8,base-16); c.lineTo(hx-8,base-16); c.closePath(); c.fill();
+  if(g.id==="stone"){ c.fillStyle="#55504a"; c.beginPath(); c.arc(hx-22,base-86,8,0,6.29); c.arc(hx+22,base-86,8,0,6.29); c.fill();
+    c.strokeStyle=th.spell; c.lineWidth=1.6; c.beginPath(); c.moveTo(hx-6,base-70); c.lineTo(hx-2,base-52); c.lineTo(hx-5,base-34); c.moveTo(hx+7,base-66); c.lineTo(hx+3,base-46); c.stroke(); }
+  if(g.id==="life"){ c.strokeStyle="#5ce68a"; c.lineWidth=1.8; c.beginPath(); c.moveTo(hx-7,base-18); c.quadraticCurveTo(hx-10,base-48,hx-4,base-72); c.moveTo(hx+7,base-18); c.quadraticCurveTo(hx+10,base-46,hx+4,base-70); c.stroke(); }
+  if(g.id!=="stone"&&g.id!=="life"){ c.fillStyle=th.spellLight; [[hx-6,base-62],[hx,base-52],[hx+6,base-62],[hx-4,base-34],[hx+4,base-28]].forEach(pt=>{ c.fillRect(pt[0]-1,pt[1]-3,2,6); c.fillRect(pt[0]-3,pt[1]-1,6,2); }); }
+  c.fillStyle=th.trim; c.fillRect(hx-13,base-30,26,4);
+  // Head: ears, face, hood, eyes, guild face detail
+  if(g.id!=="shadow"&&g.id!=="stone"){ c.fillStyle=th.skin;
+    c.beginPath(); c.moveTo(hx-11,base-104); c.lineTo(hx-21,base-112); c.lineTo(hx-12,base-96); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(hx+11,base-104); c.lineTo(hx+21,base-112); c.lineTo(hx+12,base-96); c.closePath(); c.fill(); }
+  c.fillStyle=th.skin; c.beginPath(); c.arc(hx,base-100,11.5,0,6.29); c.fill();
+  if(g.id==="ember"){ c.strokeStyle="#b9b3a6"; c.lineWidth=3; c.beginPath(); c.moveTo(hx-4,base-93); c.lineTo(hx-3,base-82); c.moveTo(hx,base-92); c.lineTo(hx+1,base-81); c.moveTo(hx+4,base-93); c.lineTo(hx+4,base-83); c.stroke();
+    ["#e23b3b","#3b7de2","#ffd34d"].forEach((bc,i)=>{ c.fillStyle=bc; c.beginPath(); c.arc(hx-3+i*3.4,base-87,1.7,0,6.29); c.fill(); }); }
+  if(g.id==="shadow"){ c.fillStyle="#150c22"; c.beginPath(); c.arc(hx,base-97,10.4,Math.PI*0.1,Math.PI*0.9); c.closePath(); c.fill(); }
+  if(g.id==="stone"){ c.fillStyle="#5c574f"; c.beginPath(); c.moveTo(hx-8,base-96); c.lineTo(hx+8,base-96); c.lineTo(hx+5,base-86); c.lineTo(hx-5,base-86); c.closePath(); c.fill(); }
+  c.fillStyle=th.hood;
+  c.beginPath(); c.moveTo(hx-15,base-98); c.quadraticCurveTo(hx-16,base-118,hx-3,base-122); c.quadraticCurveTo(hx,base-128,hx+4,base-123); c.quadraticCurveTo(hx+16,base-119,hx+15,base-98); c.quadraticCurveTo(hx+5,base-106,hx,base-106); c.quadraticCurveTo(hx-5,base-106,hx-15,base-98); c.closePath(); c.fill();
+  c.strokeStyle=th.trim; c.lineWidth=1.6; c.beginPath(); c.moveTo(hx-13,base-100); c.quadraticCurveTo(hx,base-108,hx+13,base-100); c.stroke();
+  c.fillStyle=th.eye; c.shadowColor=th.spell; c.shadowBlur=8;
+  c.beginPath(); c.ellipse(hx-4.2,base-101,2.5,1.7,0,0,6.29); c.ellipse(hx+4.2,base-101,2.5,1.7,0,0,6.29); c.fill(); c.shadowBlur=0;
+  // Companion, large and readable at the hero's side
+  const cx=Wd*0.79, cy=Hd*0.78;
+  c.save(); c.translate(cx,cy);
+  if(comp.id==="fox"){
+    c.fillStyle="#e2541e"; c.beginPath(); c.moveTo(-14,4); c.quadraticCurveTo(-34,-8,-27,-27); c.quadraticCurveTo(-18,-13,-11,-7); c.closePath(); c.fill();
+    c.fillStyle="#ff9a3c"; c.beginPath(); c.moveTo(-13,2); c.quadraticCurveTo(-27,-6,-23,-20); c.quadraticCurveTo(-16,-9,-10,-4); c.closePath(); c.fill();
+    const fg=c.createLinearGradient(0,-16,0,16); fg.addColorStop(0,"#ff8a3c"); fg.addColorStop(1,"#c64a16");
+    c.fillStyle=fg; c.beginPath(); c.ellipse(0,2,19,13,0,0,6.29); c.fill(); c.beginPath(); c.arc(14,-8,10.5,0,6.29); c.fill();
+    c.fillStyle="#d95d1e"; c.beginPath(); c.moveTo(6,-16); c.lineTo(8,-27); c.lineTo(13,-17); c.closePath(); c.fill(); c.beginPath(); c.moveTo(15,-17); c.lineTo(21,-25); c.lineTo(21,-14); c.closePath(); c.fill();
+    c.fillStyle="#ffe97a"; c.shadowColor="#ff9a3c"; c.shadowBlur=7; c.beginPath(); c.arc(16,-9,2.3,0,6.29); c.arc(21,-8,2,0,6.29); c.fill(); c.shadowBlur=0;
+    c.fillStyle="#ffcf9a"; c.beginPath(); c.ellipse(10,4,6.5,5,0,0,6.29); c.fill();
+  } else if(comp.id==="panther"){
+    c.fillStyle="rgba(150,80,230,.18)"; c.beginPath(); c.ellipse(-3,8,30,12,0,0,6.29); c.fill();
+    c.strokeStyle="#17101f"; c.lineWidth=5.5; c.lineCap="round"; c.beginPath(); c.moveTo(-17,3); c.quadraticCurveTo(-32,-3,-28,-19); c.stroke();
+    c.fillStyle="#b45cff"; c.beginPath(); c.arc(-28,-19,3,0,6.29); c.fill();
+    c.fillStyle="#17121f"; c.beginPath(); c.ellipse(0,2,20,12,0,0,6.29); c.fill();
+    c.fillStyle="rgba(180,92,255,.5)"; c.beginPath(); c.ellipse(-4,-7,10,4,0,0,6.29); c.fill();
+    c.fillStyle="#1d1628"; c.beginPath(); c.arc(15,-6,10.5,0,6.29); c.fill();
+    c.fillStyle="#17121f"; c.beginPath(); c.moveTo(7,-14); c.lineTo(9,-22); c.lineTo(13,-15); c.closePath(); c.fill(); c.beginPath(); c.moveTo(17,-15); c.lineTo(23,-20); c.lineTo(23,-12); c.closePath(); c.fill();
+    c.fillStyle="#e6b3ff"; c.shadowColor="#b45cff"; c.shadowBlur=8; c.beginPath(); c.arc(17,-8,2.4,0,6.29); c.arc(22,-7,2.1,0,6.29); c.fill(); c.shadowBlur=0;
+  } else if(comp.id==="turtle"){
+    c.fillStyle="#6e685c"; c.beginPath(); c.ellipse(-16,11,6.5,4.6,0,0,6.29); c.ellipse(15,12,6.5,4.6,0,0,6.29); c.fill();
+    const tg=c.createLinearGradient(0,-17,0,17); tg.addColorStop(0,"#6a655b"); tg.addColorStop(1,"#3c3833");
+    c.fillStyle=tg; c.beginPath(); c.ellipse(0,0,22,17,0,0,6.29); c.fill();
+    c.strokeStyle="rgba(20,16,12,.65)"; c.lineWidth=2; c.beginPath(); c.ellipse(0,0,13,9.5,0,0,6.29); c.stroke();
+    c.strokeStyle="#ff8c3a"; c.shadowColor="#ff7a1a"; c.shadowBlur=7; c.lineWidth=2.4;
+    c.beginPath(); c.moveTo(-11,-6); c.lineTo(-5,-1); c.lineTo(-8,5); c.moveTo(6,-9); c.lineTo(10,-3); c.lineTo(5,2); c.moveTo(-2,8); c.lineTo(3,11); c.stroke(); c.shadowBlur=0;
+    c.fillStyle="#7a7466"; c.beginPath(); c.arc(21,-5,7.4,0,6.29); c.fill();
+    c.fillStyle="#ffc46b"; c.shadowColor="#ff7a1a"; c.shadowBlur=7; c.beginPath(); c.arc(23,-6.5,2,0,6.29); c.fill(); c.shadowBlur=0;
+  } else if(comp.id==="deer"){
+    c.fillStyle="rgba(92,230,138,.16)"; c.beginPath(); c.ellipse(0,9,27,11,0,0,6.29); c.fill();
+    c.strokeStyle="#5d7d43"; c.lineWidth=4; c.beginPath(); c.moveTo(-10,9); c.lineTo(-10,17); c.moveTo(9,9); c.lineTo(9,17); c.stroke();
+    const dg=c.createLinearGradient(0,-14,0,14); dg.addColorStop(0,"#a8bf7a"); dg.addColorStop(1,"#5d7d43");
+    c.fillStyle=dg; c.beginPath(); c.ellipse(0,0,18,12,0,0,6.29); c.fill();
+    c.fillStyle="rgba(180,255,200,.8)"; [[-6,-3],[2,3],[8,-5]].forEach(pt=>{ c.beginPath(); c.arc(pt[0],pt[1],1.9,0,6.29); c.fill(); });
+    c.fillStyle="#b5cc8a"; c.beginPath(); c.arc(15,-8,8.6,0,6.29); c.fill();
+    c.strokeStyle="#7a5c33"; c.lineWidth=2.6;
+    c.beginPath(); c.moveTo(11,-14); c.quadraticCurveTo(9,-23,4,-26); c.moveTo(10,-19); c.lineTo(3,-21); c.moveTo(18,-15); c.quadraticCurveTo(20,-24,25,-26); c.moveTo(19,-20); c.lineTo(26,-21); c.stroke();
+    c.fillStyle="#5ce68a"; c.shadowColor="#3ae27a"; c.shadowBlur=6;
+    [[4,-26],[3,-21],[25,-26],[26,-21]].forEach(pt=>{ c.beginPath(); c.ellipse(pt[0],pt[1],3.6,2,0.5,0,6.29); c.fill(); }); c.shadowBlur=0;
+    c.fillStyle="#d8ffe2"; c.shadowColor="#3ae27a"; c.shadowBlur=7; c.beginPath(); c.arc(17,-9.5,2.1,0,6.29); c.fill(); c.shadowBlur=0;
+  } else {
+    c.fillStyle="rgba(107,178,255,.16)"; c.beginPath(); c.arc(0,0,23,0,6.29); c.fill();
+    c.fillStyle="#2c4562"; c.beginPath(); c.ellipse(-14,2,7,11,-0.35,0,6.29); c.ellipse(14,2,7,11,0.35,0,6.29); c.fill();
+    const og=c.createLinearGradient(0,-16,0,17); og.addColorStop(0,"#4a6a94"); og.addColorStop(1,"#24344d");
+    c.fillStyle=og; c.beginPath(); c.ellipse(0,2,14,15.5,0,0,6.29); c.fill();
+    c.fillStyle="#6f93bb"; c.beginPath(); c.arc(0,-6,10,0,6.29); c.fill();
+    c.fillStyle="#4a6a94"; c.beginPath(); c.moveTo(-9,-13); c.lineTo(-12,-21); c.lineTo(-5,-16); c.closePath(); c.fill(); c.beginPath(); c.moveTo(9,-13); c.lineTo(12,-21); c.lineTo(5,-16); c.closePath(); c.fill();
+    c.fillStyle="#dff2ff"; c.shadowColor="#6bb2ff"; c.shadowBlur=9; c.beginPath(); c.arc(-4.4,-7,3,0,6.29); c.arc(4.4,-7,3,0,6.29); c.fill(); c.shadowBlur=0;
+    c.fillStyle="#16283f"; c.beginPath(); c.arc(-4.4,-7,1.5,0,6.29); c.arc(4.4,-7,1.5,0,6.29); c.fill();
+    c.fillStyle="#ffd34d"; c.beginPath(); c.moveTo(-1.9,-3.2); c.lineTo(1.9,-3.2); c.lineTo(0,-0.6); c.closePath(); c.fill();
+  }
+  c.restore();
+  c.font="bold 14px Georgia,serif"; c.textAlign="center"; c.fillStyle=th.spellLight;
+  c.fillText(comp.name, cx, Hd*0.985);
+  c.font="bold 13px Georgia,serif"; c.fillStyle="#e8ddc4"; c.fillText(g.name, vx, Hd*0.985);
 }
+function openGuildChooser(){
+  const cards=GUILDS.map(g=>{
+    const comp=STARTER_TYPES.find(x=>x.id===g.companionId);
+    return "<div class='epicard guildcard' style='border-color:"+g.palette.spell+"'>"+
+    "<canvas class='guild-portrait' width='440' height='220' data-guild='"+g.id+"'></canvas>"+
+    "<h3>"+g.icon+" "+esc(g.name)+"</h3>"+
+    "<p><b style='color:#ffd34d'>Tulajdonság: "+esc(g.trait)+"</b> · <b>Bónusz: "+esc(g.bonus)+"</b></p>"+
+    "<p><span style='display:inline-block;width:11px;height:11px;border-radius:50%;background:"+g.palette.spell+";box-shadow:0 0 8px "+g.palette.spell+";vertical-align:-1px'></span> <b>Varázslat színe:</b> "+esc(g.spellLabel)+" · <b>Kezdő társ:</b> "+comp.icon+" "+esc(comp.name)+" ("+esc(comp.role)+")<br><span class='small'>"+esc(comp.auraDesc)+" "+esc(comp.abilityDesc)+"</span></p>"+
+    "<p>"+esc(g.desc)+"</p><p class='small'>"+esc(g.passive)+"</p>"+
+    "<div class='btnrow'><button class='btn' onclick='chooseGuild(\""+g.id+"\")'>⚜️ Csatlakozom: "+esc(g.name)+"</button></div></div>";
+  }).join("");
+  openPanel("<h2>⚜️ Válassz céhet!</h2><div class='sub'>Minden céhnek saját hősdizájnja, köpenye, varázslatszíne és kezdő társa van. A társ a játék elejétől veled tart, veled szintet lép és fejleszthető — és akkor is marad, ha 10. szinten Mírától második társat veszel mellé. A választásod végleges.</div>"+cards);
+  document.querySelectorAll(".guild-portrait").forEach(cv=>paintGuildPortrait(cv, cv.getAttribute("data-guild")));
+}
+
 function chooseGuild(id){
   const g=GUILDS.find(x=>x.id===id); if(!g) return;
-  G.guild=id; saveGame();
+  G.guild=id; ensureStarterCompanion(); saveGame();
   AudioSys.levelup();
-  if(W&&W.player){ W.player.hp=Math.min(W.player.hp,maxHp()); W.player.mp=Math.min(W.player.mp,maxMp()); }
+  if(W&&W.player){ W.player.hp=Math.min(W.player.hp,maxHp()); W.player.mp=Math.min(W.player.mp,maxMp()); spawnStarter(); }
+  const comp=starterDef();
   if(pendingPrologue){ pendingPrologue=false; showPrologue(); }
-  else { closePanel(); toast("⚜️ Céhbe léptél: "+g.name+" — "+g.trait+". Bónusz: "+g.bonus); }
+  else { closePanel(); toast("⚜️ Céhbe léptél: "+g.name+" — "+g.trait+". Kezdő társad: "+comp.name+"."); }
   updateHUD();
 }
+
 function showPrologue(){
+  const comp=starterDef(), g=guildDef();
   openPanel(panelHead("🌅 Prológus — Égi jel")+
     "<div class='dialogue'>Azon az éjjelen, amikor a varázslórend kihalt, égi jel ragyogott fel a Kies Puszta felett. A rend utolsó élő leszármazottja négy kézzel született — te vagy az.</div>"+
-    "<div class='dialogue' style='margin-top:8px'>A jel éjszakáján egy apró, lángszőrű tűzróka is előbukkant a hamuból, és azóta sem tágít mellőled. <b>Parázs, a Tűzróka</b> mostantól a társad: veled szintet lép, tűz aurája erősíti a tűzvarázslataidat, Lángcsóva képessége pedig köré gyűjti a lángokat. Ha elesik, 15 másodperc múlva visszatér. Fejleszteni Míránál és a Karakter panelen tudod.</div>"+
+    "<div class='dialogue' style='margin-top:8px'>A jel éjszakáján <b>"+esc(comp.name)+"</b> is melléd szegődött, és azóta sem tágít. "+esc(comp.desc)+" "+esc(comp.auraDesc)+" "+esc(comp.abilityDesc)+" Ha elesik, 15 másodperc múlva visszatér. Fejleszteni Míránál és a Karakter panelen tudod.</div>"+
+    (g? "<div class='dialogue' style='margin-top:8px'>Céhed: <b>"+g.icon+" "+esc(g.name)+"</b> — "+esc(g.trait)+". "+esc(g.passive)+"</div>" : "")+
     "<div class='dialogue' style='margin-top:8px'>A Menedéktáborban Aldrik, a nevelőapád vár. Beszélj vele — és vigyázz: Malakor, a Dimenzió Hírnöke már a pusztát járja.</div>"+
-    "<div class='btnrow'><button class='btn' onclick='closePanel()'>🦊 Indulás Parázssal!</button><button class='btn ghost' onclick='closePanel()'>Prológus kihagyása</button></div>");
-  toast("🦊 Parázs, a Tűzróka csatlakozott hozzád!");
+    "<div class='btnrow'><button class='btn' onclick='closePanel()'>"+comp.icon+" Indulás "+esc(comp.shortName)+" társaságában!</button><button class='btn ghost' onclick='closePanel()'>Prológus kihagyása</button></div>");
+  toast(comp.icon+" "+comp.name+" csatlakozott hozzád!");
 }
 // ---------- Start screen ----------
 function renderStart(){
@@ -2041,18 +2483,21 @@ function doNewGame(){
   G.player.x=600; G.player.y=CHAPTERS[0].size-700;
   saveGame(); startChapter(false);
   pendingPrologue=true;
-  openGuildChooser(); // new games start with a guild choice; the prologue (and Parazs joining) follows it
+  openGuildChooser(); // new games start with a guild choice; the prologue (and the guild starter companion joining) follows it
 }
 function continueGame(){
   G=loadGame()||defaultSave();
   AudioSys.init(); AudioSys.muted=G.settings.muted;
   const hadGuild=!!G.guild;
+  const oldDesign=hadGuild&&!(G.starter&&G.starter.type); // pre-design save: guild exists but no guild companion yet
   startChapter(false);
   toast("Üdv újra, "+G.player.level+". szintű varázsló!");
-  if(!hadGuild){ // migrated old save: choose a guild on first load; Parazs appears automatically
+  if(!hadGuild){ // migrated old save: choose a guild on first load; the starter companion follows the choice automatically
     pendingPrologue=false;
     openGuildChooser();
-    toast("🦊 Parázs, a Tűzróka mostantól veled tart!");
+    toast("⚜️ Válassz céhet — a kezdő társad automatikusan a céhed társa lesz!");
+  } else if(oldDesign){
+    toast("🎨 Céhed megkapta az új dizájnt — kezdő társad mostantól: "+starterDef().name+"!");
   }
 }
 // Prologue (skippable) shown on very first new game is folded into Aldrik's dialogue.
