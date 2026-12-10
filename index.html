@@ -142,8 +142,10 @@ label.ck input{width:20px;height:20px;accent-color:var(--bronze)}
 .guildcard{border-width:2px;text-align:left}
 .guild-portrait{display:block;width:100%;height:auto;aspect-ratio:2/1;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:#0a0812;margin-bottom:8px}
 .kbd{background:#000;border:1px solid var(--bronze-dim);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:12px;color:var(--bronze)}
-#startScreen{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#241a3d 0%,#0a0814 62%,#050409 100%);padding:14px}
-#startScreen .panel{text-align:center;max-width:560px}
+#startScreen{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:flex-start;background:transparent;padding:14px 14px 14px max(14px,5vw)}
+#startScreen .panel{text-align:center;max-width:520px}
+@media(max-width:760px){#startScreen{align-items:flex-start;justify-content:center;padding:12px}
+#startScreen .panel{max-width:560px;width:100%}}
 #startScreen h1{font-size:clamp(26px,5.4vw,42px);margin:4px 0 2px;color:var(--ink);text-shadow:0 0 24px rgba(150,90,255,.5)}
 #startScreen .tag{color:var(--bronze);letter-spacing:.22em;font-size:12px;text-transform:uppercase}
 #startScreen .ver{color:var(--ink-dim);font-size:12px;margin-top:12px}
@@ -647,7 +649,8 @@ function newRuntime(world){
     pet:null, starter:null, fox:null, enemies:[], projectiles:[], eProjectiles:[], particles:[], floaters:[], zones:[],
     cam:{x:0,y:0}, selSpell:0, fireHeld:false, pointer:{x:0,y:0,down:false},
     keys:{}, joy:{active:false,dx:0,dy:0,id:null},
-    bossRef:null, shake:0, killsSession:0, startedAt:performance.now()
+    bossRef:null, shake:0, killsSession:0, startedAt:performance.now(),
+    hitStop:0, interactTarget:null, ghostT:0, camInit:false
   };
 }
 function spawnPet(){
@@ -721,7 +724,7 @@ function castSpell(idx){
   p.mp-=manaCost;
   let cd=sp.cd*(p.ascendT>0?0.5:1);
   W["cd_"+cdKey]=W.time+cd;
-  p.castT=0.22;
+  p.castT=0.22; p.castFxT=0.5; p.castEl=sp.el;
   AudioSys.shoot(sp.el);
   let dmgMul=(1+(lv-1)*0.28)*(p.ascendT>0?1.6:1)*(petAura()==="dmg"?1.08:1);
   if(sp.el==="fire"){ if(G.guild==="ember") dmgMul*=1.25; if(foxAlive()) dmgMul*=1.10; } // guild bonus + the fire fox aura (Emberflame only)
@@ -738,7 +741,7 @@ function castSpell(idx){
   else if(sp.id==="vortex"){
     const tx=p.x+Math.cos(aim)*170, ty=p.y+Math.sin(aim)*170;
     W.zones.push({x:tx,y:ty,r:95,t:2.6,max:2.6,friendly:true,kind:"vortex",tick:0,col:guildTheme().spell});
-    burstFx(tx,ty,guildTheme().spell,16);
+    burstFx(tx,ty,guildTheme().spell,16); addRing(tx,ty,8,95,0.45,guildTheme().spell==="#ff7a1a"?"255,150,60":"180,92,255"); addLight(tx,ty,150,0.35,0.7);
   }
   else if(sp.id==="ascend"){ p.ascendT=6; burstFx(p.x,p.y-10,"#ffd34d",26); toast("✋ A Négy Kéz Felemelkedése! 6 mp-ig erősödnek a varázslataid."); }
   renderSpellbar();
@@ -752,7 +755,7 @@ function chainLightning(from, dmg, lv){
     for(const e of W.enemies){ if(e.hp<=0||hitSet.has(e)) continue; const d=Math.hypot(e.x-cur.x,e.y-cur.y); if(d<bd){bd=d;best=e;} }
     if(!best) break;
     hitSet.add(best);
-    lightningFx(cur.x,cur.y-8,best.x,best.y-8);
+    lightningFx(cur.x,cur.y-8,best.x,best.y-8); addLight(best.x,best.y-8,95,0.25,0.6);
     damageEnemy(best,remaining,"lightning");
     cur=best; remaining*=0.72;
   }
@@ -768,20 +771,23 @@ function damageEnemy(e, dmg, el){
   if(el==="lightning"){ if(st.frost>0){ combo="shatter"; } else if(st.burn>0){ combo="plasma"; } st.shock=3; }
   let mult=1;
   if(hasLegend("frostbite") && st.frost>0) mult*=1.4;
-  if(combo==="steam"){ mult*=1.9; burstFx(e.x,e.y-10,"#ffffff",18); floater(e.x,e.y-34,"💨 GŐZROBBANÁS!","#fff"); AudioSys.combo(); haptic(40); }
-  if(combo==="shatter"){ mult*=1.7; burstFx(e.x,e.y-10,"#bfe9ff",16); floater(e.x,e.y-34,"🧊 SZILÁNK-SOKK!","#bfe9ff"); AudioSys.combo(); }
-  if(combo==="plasma"){ mult*=1.8; burstFx(e.x,e.y-10,"#c9a0ff",18); floater(e.x,e.y-34,"🔮 PLAZMAKISÜLÉS!","#c9a0ff"); AudioSys.combo(); }
+  if(combo==="steam"){ mult*=1.9; burstFx(e.x,e.y-10,"#ffffff",18); floater(e.x,e.y-34,"💨 GŐZROBBANÁS!","#fff"); AudioSys.combo(); haptic(40); triggerHitStop(); addRing(e.x,e.y-6,10,64,0.38,"255,255,255"); addLight(e.x,e.y-10,120,0.3,0.8); }
+  if(combo==="shatter"){ mult*=1.7; burstFx(e.x,e.y-10,"#bfe9ff",16); floater(e.x,e.y-34,"🧊 SZILÁNK-SOKK!","#bfe9ff"); AudioSys.combo(); triggerHitStop(); addRing(e.x,e.y-6,10,64,0.38,"160,220,255"); addLight(e.x,e.y-10,120,0.3,0.8); }
+  if(combo==="plasma"){ mult*=1.8; burstFx(e.x,e.y-10,"#c9a0ff",18); floater(e.x,e.y-34,"🔮 PLAZMAKISÜLÉS!","#c9a0ff"); AudioSys.combo(); triggerHitStop(); addRing(e.x,e.y-6,10,64,0.38,"200,160,255"); addLight(e.x,e.y-10,120,0.3,0.8); }
   const crit=Math.random()<0.08+G.player.stats.dex*0.004+(G.guild==="shadow"?0.08:0)+(starterAlive()&&starterDef().id==="panther"?0.05:0);
   if(crit) mult*=1.8;
   const final=Math.max(1,Math.round(dmg*mult*rand(0.9,1.1)));
+  if(crit) addLight(e.x,e.y-8,90,0.22,0.6);
   e.hp-=final;
-  floater(e.x+rand(-8,8), e.y-e.r-8, (crit?"💥 ":"")+final, crit?"#ffd34d":"#fff");
+  floater(e.x+rand(-8,8), e.y-e.r-8, (crit?"💥 ":"")+final, crit?"#ffd34d":"#fff", {num:true, crit:crit});
   burstFx(e.x,e.y-8, el==="fire"?guildTheme().spellLight:el==="frost"?"#9fd8ff":el==="lightning"?"#ffe97a":el==="nature"?"#5ce68a":el==="moon"?"#6bb2ff":el==="void"?"#b45cff":"#d8c9a0", 4);
   AudioSys.hit();
   if(e.hp<=0) killEnemy(e);
 }
 function killEnemy(e){
   e.hp=0;
+  addDeath(e);
+  if(e.boss){ addRing(e.x,e.y,10,120,0.5,"255,90,138"); addLight(e.x,e.y-10,190,0.4,0.9); }
   burstFx(e.x,e.y-8,e.boss?"#ff5a8a":"#d8c9a0",e.boss?40:14);
   gainXp(e.xp);
   G.player.kills++; W.killsSession++;
@@ -832,7 +838,7 @@ function hurtPlayer(dmg, src){
   if(p.iframe>0||p.dodgeT>0||p.dead) return;
   if(G.guild==="shadow" && Math.random()<0.12){ floater(p.x,p.y-40,"KITÉRÉS!","#bfe9ff"); return; } // Shadow guild passive evasion
   const reduced=Math.max(1,Math.round(dmg - armorVal()*0.55));
-  p.hp-=reduced; p.hurtT=0.25; W.shake=Math.min(9,reduced*0.35);
+  p.hp-=reduced; p.hurtT=0.25; p.squashT=0.24; W.shake=Math.min(9,reduced*0.35);
   $("dmgflash").style.opacity=1; setTimeout(()=>$("dmgflash").style.opacity=0,120);
   AudioSys.hurt(); haptic(45);
   floater(p.x,p.y-40,"-"+reduced,"#ff7a6b");
@@ -874,7 +880,225 @@ function burstFx(x,y,color,n){ if(!W) return; const q=G.settings.quality; if(q==
   for(let i=0;i<n;i++){ const a=Math.random()*6.28,s=rand(30,190); W.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-40,t:rand(0.25,0.6),max:0.6,color,r:rand(1.5,3.5)}); } }
 function ringFx(x,y,color,r){ if(!W) return; W.particles.push({x,y,vx:0,vy:0,t:0.3,max:0.3,color,r,ring:true}); }
 function lightningFx(x1,y1,x2,y2){ if(!W) return; W.particles.push({x:x1,y:y1,x2,y2,t:0.14,max:0.14,color:"#ffe97a",bolt:true}); }
-function floater(x,y,text,color){ if(!W) return; W.floaters.push({x,y,text,color,t:1.1}); }
+function floater(x,y,text,color,opts){ if(!W) return; const o=opts||{}; W.floaters.push({x,y,text,color,t:1.1,max:1.1,num:!!o.num,crit:!!o.crit,vx:o.num?rand(-30,30):0,vy:o.num?-105:0}); }
+
+// ---------- Ported visual FX (from the Claude version, adapted to this single-file build) ----------
+// Fixed-size pools only, purely cosmetic: ground decals, shock rings, dynamic
+// lights, death dissolves and dash afterimages. Nothing here touches gameplay,
+// saves or balance. Everything scales with the existing graphics-quality setting
+// (G.settings.quality): "low" disables the lightmap, decals and dynamic lights.
+const FX = { decals:[], rings:[], lights:[], deaths:[], ghosts:[], lightCv:null, fogSprites:{}, cloudCv:null,
+  renderScale:1, perfT:0, perfN:0, stepAcc:0, stepPrev:null,
+  fogBanks:Array.from({length:9},(_,i)=>({x:Math.random(),y:Math.random(),s:0.55+Math.random()*0.5,v:0.006+Math.random()*0.012,par:0.25+(i%3)*0.2,ph:Math.random()*6})),
+  clouds:Array.from({length:9},(_,i)=>({x:Math.random(),y:0.02+Math.random()*0.42,s:0.7+Math.random()*0.9,v:0.004+Math.random()*0.01,layer:i%3})),
+  titleEmbers:Array.from({length:60},()=>({x:Math.random(),y:Math.random(),s:0.8+Math.random()*2.2,v:0.03+Math.random()*0.07,ph:Math.random()*6.28})) };
+function fxQuality(){ return (G&&G.settings&&G.settings.quality)||"high"; }
+function glowCircle(x,y,r,rgb,alpha){ if(r<=0||alpha<=0) return; const g=ctx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,"rgba("+rgb+","+alpha+")"); g.addColorStop(1,"rgba("+rgb+",0)"); ctx.fillStyle=g; ctx.fillRect(x-r,y-r,r*2,r*2); }
+function triggerHitStop(){ if(W) W.hitStop=Math.max(W.hitStop||0,0.035); } // 35 ms freeze on elemental combos
+/** Ground decal: 'scorch' | 'frost' | 'crater'. Skipped entirely on low quality. */
+function addDecal(kind,x,y,r,life){ if(fxQuality()==="low") return;
+  const d={kind,x,y,r,t:0,life:life||2.6,rot:Math.random()*6.28,cracks:null};
+  if(kind==="frost"){ d.cracks=[]; const n=7+Math.floor(Math.random()*4);
+    for(let i=0;i<n;i++){ let a=(i/n)*6.283+Math.random()*0.5, px=0, py=0; const pts=[[0,0]]; const steps=3+Math.floor(Math.random()*3);
+      for(let s2=0;s2<steps;s2++){ a+=(Math.random()-0.5)*0.9; px+=Math.cos(a)*(r/steps)*0.95; py+=Math.sin(a)*(r/steps)*0.85; pts.push([px,py]); }
+      d.cracks.push(pts); } }
+  if(FX.decals.length>=48) FX.decals.shift(); FX.decals.push(d); }
+/** Expanding shock ring. color is "r,g,b"; ground rings are flattened ellipses under the actors. */
+function addRing(x,y,r0,r1,life,color,width,ground){ const r={x,y,r0,r1,t:0,life:life||0.4,color:color||"255,255,255",width:width||6,ground:ground!==false};
+  if(FX.rings.length>=24) FX.rings.shift(); FX.rings.push(r); }
+/** A short-lived light that punches a hole into the darkness (spell impacts). */
+function addLight(x,y,r,life,strength){ if(fxQuality()==="low") return;
+  const l={x,y,r,t:0,life:life||0.3,strength:strength||0.8};
+  if(FX.lights.length>=24) FX.lights.shift(); FX.lights.push(l); }
+/** Dissolving remains where an enemy died. */
+function addDeath(e){ const d={x:e.x,y:e.y,r:e.r||16,h:(e.r||16)*2.2,t:0,life:e.boss?1.1:0.55,color:(e.def&&e.def.color)||"#3a3040"};
+  if(FX.deaths.length>=20) FX.deaths.shift(); FX.deaths.push(d);
+  burstFx(e.x,e.y-8,"#8a7f96",fxQuality()==="high"?5:2); }
+function updateFxPools(dt){ for(const list of [FX.decals,FX.rings,FX.lights,FX.deaths,FX.ghosts]){
+  for(let i=list.length-1;i>=0;i--){ const o=list[i]; o.t+=dt; if(o.t>=(o.life||1)) list.splice(i,1); } } }
+/** Under the actors: decals, ground rings, death dissolves. */
+function drawFxGround(){
+  for(const d of FX.decals){ const k=d.t/d.life, a=k<0.15?k/0.15:1-Math.max(0,(k-0.55)/0.45);
+    if(d.kind==="frost"){ ctx.fillStyle="rgba(170,225,255,"+(0.06*a)+")";
+      ctx.beginPath(); ctx.ellipse(d.x,d.y,d.r,d.r*0.88,0,0,6.29); ctx.fill();
+      ctx.strokeStyle="rgba(215,245,255,"+(0.55*a)+")"; ctx.lineWidth=1.6; ctx.lineJoin="round"; ctx.beginPath();
+      for(const c of d.cracks){ ctx.moveTo(d.x,d.y); for(let i=1;i<c.length;i++) ctx.lineTo(d.x+c[i][0],d.y+c[i][1]); }
+      ctx.stroke(); ctx.lineJoin="miter"; continue; }
+    const gr=ctx.createRadialGradient(d.x,d.y,0,d.x,d.y,d.r);
+    if(d.kind==="crater"){ const hot=Math.max(0,1-k*1.6);
+      gr.addColorStop(0,"rgba("+Math.round(60+195*hot)+","+Math.round(20+90*hot)+",10,"+(0.75*a)+")");
+      gr.addColorStop(0.45,"rgba(14,8,6,"+(0.7*a)+")"); gr.addColorStop(1,"rgba(14,8,6,0)");
+    } else { gr.addColorStop(0,"rgba(10,6,4,"+(0.6*a)+")"); gr.addColorStop(0.6,"rgba(30,12,6,"+(0.35*a)+")"); gr.addColorStop(1,"rgba(30,12,6,0)"); }
+    ctx.fillStyle=gr; ctx.beginPath(); ctx.ellipse(d.x,d.y,d.r,d.r*0.82,d.rot,0,6.29); ctx.fill(); }
+  for(const o of FX.deaths){ const k=o.t/o.life;
+    ctx.fillStyle="rgba(8,5,8,"+(0.5*(1-k))+")";
+    ctx.beginPath(); ctx.ellipse(o.x,o.y,o.r*(1.2+k*0.9),o.r*0.5*(1.2+k*0.9),0,0,6.29); ctx.fill();
+    ctx.globalAlpha=0.65*(1-k); ctx.fillStyle=o.color;
+    ctx.beginPath(); ctx.ellipse(o.x,o.y-o.h*0.45*(1-k),o.r*(1-k*0.5),Math.max(0.1,o.h*0.5*(1-k)),0,0,6.29); ctx.fill(); ctx.globalAlpha=1; }
+  for(const r of FX.rings){ if(!r.ground) continue; const k=r.t/r.life, R=r.r0+(r.r1-r.r0)*(1-(1-k)*(1-k));
+    ctx.strokeStyle="rgba("+r.color+","+(0.85*(1-k))+")"; ctx.lineWidth=r.width*(1-k*0.7)+0.5;
+    ctx.beginPath(); ctx.ellipse(r.x,r.y,R,R*0.9,0,0,6.29); ctx.stroke(); }
+}
+/** Additive pass above the world: glowing ring edges and crater embers. */
+function drawFxAir(){
+  ctx.save(); ctx.globalCompositeOperation="lighter";
+  for(const r of FX.rings){ const k=r.t/r.life, R=r.r0+(r.r1-r.r0)*(1-(1-k)*(1-k));
+    ctx.strokeStyle="rgba("+r.color+","+((r.ground?0.35:0.8)*(1-k))+")"; ctx.lineWidth=(r.ground?r.width*1.8:r.width)*(1-k*0.6)+0.5;
+    ctx.beginPath(); ctx.ellipse(r.x,r.y-(r.ground?0:10),R,R*(r.ground?0.9:1),0,0,6.29); ctx.stroke(); }
+  for(const d of FX.decals){ if(d.kind!=="crater") continue; const hot=1-d.t/d.life*1.4;
+    if(hot>0) glowCircle(d.x,d.y,d.r*0.7,"255,110,40",hot*0.35); }
+  ctx.restore();
+}
+/** Dash afterimages: fading four-armed silhouettes left behind while dodging. */
+function drawGhosts(){
+  const col=guildTheme().spell;
+  for(const g of FX.ghosts){ const k=1-g.t/g.life;
+    ctx.save(); ctx.translate(g.x,g.y); ctx.globalAlpha=0.32*k; ctx.fillStyle=col;
+    ctx.beginPath(); ctx.moveTo(-10,-36); ctx.lineTo(10,-36); ctx.lineTo(15,2); ctx.lineTo(8,6); ctx.lineTo(2,1); ctx.lineTo(-4,6); ctx.lineTo(-12,3); ctx.lineTo(-15,0); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(g.face*2,-48,12,0,6.29); ctx.fill();
+    ctx.strokeStyle=col; ctx.lineWidth=5; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(-8,-30); ctx.lineTo(-24,-44); ctx.moveTo(8,-30); ctx.lineTo(24,-44); ctx.moveTo(-7,-22); ctx.lineTo(-22,-12); ctx.moveTo(7,-22); ctx.lineTo(22,-12); ctx.stroke();
+    ctx.restore(); }
+}
+/** Highlight ring + bobbing chevron on the current interaction target. */
+function drawInteractRing(){
+  const it=W.interactTarget; if(!it) return;
+  const t=W.time, pulse=0.5+Math.sin(t*4.5)*0.5, rr=30+pulse*5;
+  ctx.save(); ctx.translate(it.x,it.y); ctx.scale(1,0.55);
+  ctx.strokeStyle="rgba(236,210,154,"+(0.45+pulse*0.4)+")"; ctx.lineWidth=2;
+  ctx.setLineDash([10,7]); ctx.lineDashOffset=-t*26;
+  ctx.beginPath(); ctx.arc(0,0,rr,0,6.29); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle="rgba(236,210,154,"+(0.18+pulse*0.15)+")"; ctx.lineWidth=5;
+  ctx.beginPath(); ctx.arc(0,0,rr+5,0,6.29); ctx.stroke(); ctx.restore();
+  const cy=it.y-52+Math.sin(t*4.5)*4;
+  ctx.fillStyle="rgba(236,210,154,"+(0.7+pulse*0.3)+")";
+  ctx.beginPath(); ctx.moveTo(it.x,cy+8); ctx.lineTo(it.x-7,cy); ctx.lineTo(it.x+7,cy); ctx.closePath(); ctx.fill();
+}
+/** Chapter atmosphere: ambient world-space motes per chapter + footstep dust.
+    Waste: wind-blown dust. Marsh: rising spores. Capital: embers and falling ash.
+    Caves: gold dust hanging in the torch light around the hero. */
+function updateAtmosphere(dt){
+  if(!W||!W.player) return;
+  const p=W.player, q=fxQuality(), k=q==="low"?0.35:q==="medium"?0.8:1.3;
+  if(W.particles.length<=650){
+    const cam=W.cam, vw=cv.width, vh=cv.height;
+    const rx=()=>cam.x+Math.random()*vw, ry=()=>cam.y+Math.random()*vh;
+    const push=(x,y,vx,vy,life,color,r)=>W.particles.push({x,y,vx,vy,t:life,max:life,color,r});
+    if(W.caveReturn){ if(Math.random()<dt*6*k) push(p.x+rand(-160,160),p.y+rand(-120,120),rand(-5,5),rand(-6,3),rand(1.6,2.8),"#ffd34d",rand(1.2,2.2)); }
+    else if(G.chapter===1){ if(Math.random()<dt*7*k) push(cam.x-20,ry(),rand(40,95),rand(-8,8),rand(2.2,3.4),"#c9a86a",rand(2,3.6)); }
+    else if(G.chapter===2){ if(Math.random()<dt*8*k) push(rx(),ry(),rand(-8,8),-rand(6,20),rand(2.4,3.6),"#5ce68a",rand(1.8,3.2)); }
+    else { if(Math.random()<dt*8*k) push(rx(),cam.y+vh*0.3+Math.random()*vh*0.7,rand(-12,12),-rand(28,70),rand(1.6,2.6),"#ff9a3c",rand(1.6,3));
+           if(Math.random()<dt*5*k) push(rx(),cam.y-10,rand(-18,6),rand(14,34),rand(3,4.5),"#b8b0a4",rand(1.2,2.2)); }
+  }
+  // Footstep dust: a small puff each time a foot lands while moving
+  if(FX.stepPrev){ const d=Math.hypot(p.x-FX.stepPrev.x,p.y-FX.stepPrev.y); FX.stepAcc+=d; FX.stepPrev.x=p.x; FX.stepPrev.y=p.y;
+    if(FX.stepAcc>30 && (p.dodgeT||0)<=0){ FX.stepAcc=0;
+      const col=W.caveReturn?"#8a8272":G.chapter===3?"#6a6478":G.chapter===2?"#3f6e58":"#a8895a";
+      if(W.particles.length<=680) W.particles.push({x:p.x+rand(-5,5),y:p.y+2,vx:rand(-12,12),vy:-rand(4,14),t:0.5,max:0.5,color:col,r:rand(2.5,4)}); } }
+  else FX.stepPrev={x:p.x,y:p.y};
+}
+function fogSprite(color){ if(FX.fogSprites[color]) return FX.fogSprites[color];
+  const c=document.createElement("canvas"); c.width=128; c.height=128; const x=c.getContext("2d");
+  const g=x.createRadialGradient(64,64,0,64,64,64);
+  g.addColorStop(0,"rgba("+color+",1)"); g.addColorStop(0.5,"rgba("+color+",0.45)"); g.addColorStop(1,"rgba("+color+",0)");
+  x.fillStyle=g; x.fillRect(0,0,128,128); FX.fogSprites[color]=c; return c; }
+/** Screen-space parallax fog banks + chapter tint, drawn over the lit scene. */
+function drawAtmosphereFog(w,h){
+  const q=fxQuality(); if(q==="low"||!W) return;
+  const theme=W.caveReturn?{fog:"90,90,110",a:0.04}:G.chapter===2?{fog:"120,165,140",a:0.10}:G.chapter===3?{fog:"95,80,105",a:0.06}:{fog:"150,130,105",a:0.05};
+  const img=fogSprite(theme.fog), n=q==="high"?FX.fogBanks.length:5, R=Math.max(w,h)*0.55, t=W.time, cam=W.cam;
+  ctx.save();
+  for(let i=0;i<n;i++){ const b=FX.fogBanks[i], size=R*b.s, span=w+size*2;
+    let x=((b.x*span-cam.x*b.par+t*b.v*span)%span+span)%span-size;
+    let y=((b.y*(h+size)-cam.y*b.par*0.6)%(h+size)+(h+size))%(h+size)-size*0.5;
+    y+=Math.sin(t*0.3+b.ph)*10;
+    ctx.globalAlpha=theme.a*(0.7+0.3*Math.sin(t*0.4+b.ph));
+    ctx.drawImage(img,x-size,y-size*0.5,size*2,size); }
+  ctx.restore(); ctx.globalAlpha=1;
+}
+/** Half-resolution lightmap: darkness with holes punched by the hero, fires,
+    torches, waypoints, the rift, companions, projectiles and dynamic lights.
+    Flame lights flicker organically (three incommensurate sines). */
+function drawLightmap(w,h,shx,shy){
+  const q=fxQuality(); if(q==="low"||!W||!W.player) return; // low quality = lights off
+  const p=W.player, scale=q==="medium"?0.35:0.5;
+  const lw=Math.max(2,Math.ceil(w*scale)), lh=Math.max(2,Math.ceil(h*scale));
+  if(!FX.lightCv) FX.lightCv=document.createElement("canvas");
+  if(FX.lightCv.width!==lw||FX.lightCv.height!==lh){ FX.lightCv.width=lw; FX.lightCv.height=lh; }
+  const g=FX.lightCv.getContext("2d"), t=W.time, cam=W.cam;
+  const dark=W.caveReturn?0.74:(G.chapter===2?0.55:G.chapter===3?0.58:0.46);
+  g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation="source-over"; g.clearRect(0,0,lw,lh);
+  g.fillStyle="rgba(6,5,10,"+dark+")"; g.fillRect(0,0,lw,lh);
+  g.globalCompositeOperation="destination-out";
+  const hole=(wx,wy,r,strength)=>{ const x=(wx-cam.x+shx)*scale, y=(wy-cam.y+shy)*scale, R=r*scale;
+    if(x<-R||y<-R||x>lw+R||y>lh+R) return;
+    const gr=g.createRadialGradient(x,y,R*0.08,x,y,R);
+    gr.addColorStop(0,"rgba(0,0,0,"+strength+")"); gr.addColorStop(0.5,"rgba(0,0,0,"+(strength*0.5)+")"); gr.addColorStop(1,"rgba(0,0,0,0)");
+    g.fillStyle=gr; g.fillRect(x-R,y-R,R*2,R*2); };
+  const fire=(x,y,r,seed)=>{ const n=Math.sin(t*7.3+seed)*0.035+Math.sin(t*13.1+seed*1.7)*0.025+Math.sin(t*31+seed*0.3)*0.012;
+    hole(x,y,r*(1+n),0.9+n*1.4); };
+  const flick=1+Math.sin(t*9)*0.012+Math.sin(t*23.7)*0.008;
+  hole(p.x,p.y-14,190*flick,1); // the hero's own light
+  const wd=W.world;
+  fire(wd.camp.x,wd.camp.y-10,165,wd.camp.x*0.01); // camp fire
+  for(const wp of wd.waypoints) hole(wp.x,wp.y-14,105,0.7);
+  for(const ent of wd.caves) fire(ent.x,ent.y-12,95,ent.x*0.013); // torches at the cave mouths
+  if(wd.rift) hole(wd.rift.x,wd.rift.y-14,175*(1+Math.sin(t*2.2)*0.05),0.75);
+  if(W.bossRef&&W.bossRef.hp>0) hole(W.bossRef.x,W.bossRef.y-14,140,0.55);
+  if(W.starter&&!W.starter.dead) hole(W.starter.x,W.starter.y-8,80,0.4);
+  if(W.pet&&!W.pet.dead) hole(W.pet.x,W.pet.y-8,80,0.4);
+  for(const pr of W.projectiles) hole(pr.x,pr.y,80,0.5);
+  for(const z of W.zones) if(z.kind==="vortex") hole(z.x,z.y,140,0.5);
+  for(const l of FX.lights){ const kk=1-l.t/l.life; hole(l.x,l.y,l.r*(0.7+0.3*kk),l.strength*kk); } // dynamic spell-impact lights
+  ctx.save(); ctx.imageSmoothingEnabled=true; ctx.drawImage(FX.lightCv,0,0,w,h); ctx.restore();
+  // warm glow around the hero, above the darkness
+  const hx=p.x-cam.x+shx, hy=p.y-14-cam.y+shy;
+  ctx.save(); ctx.globalCompositeOperation="lighter"; glowCircle(hx,hy,110,"255,160,80",0.10); ctx.restore();
+}
+/** Direction arrow at the screen edge while the boss is off-screen. */
+function drawBossArrow(w,h){
+  const b=W.bossRef; if(!b||b.hp<=0) return;
+  const sx=b.x-W.cam.x, sy=b.y-40-W.cam.y;
+  if(sx>30&&sx<w-30&&sy>30&&sy<h-30) return;
+  const a=Math.atan2(sy-h/2,sx-w/2), rr=Math.min(w,h)*0.36;
+  ctx.save(); ctx.translate(w/2+Math.cos(a)*rr,h/2+Math.sin(a)*rr); ctx.rotate(a);
+  ctx.fillStyle="rgba(208,92,255,"+(0.65+Math.sin(W.time*6)*0.3)+")";
+  ctx.beginPath(); ctx.moveTo(16,0); ctx.lineTo(-8,-10); ctx.lineTo(-3,0); ctx.lineTo(-8,10); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function cloudSprite(){ if(FX.cloudCv) return FX.cloudCv;
+  const c=document.createElement("canvas"); c.width=256; c.height=128; const x=c.getContext("2d");
+  for(let i=0;i<26;i++){ const cx=30+Math.random()*196, cy=44+Math.random()*44, r=22+Math.random()*34;
+    const g=x.createRadialGradient(cx,cy,0,cx,cy,r);
+    g.addColorStop(0,"rgba(58,46,66,0.72)"); g.addColorStop(0.6,"rgba(34,26,40,0.5)"); g.addColorStop(1,"rgba(26,20,30,0)");
+    x.fillStyle=g; x.fillRect(cx-r,cy-r,r*2,r*2); }
+  FX.cloudCv=c; return c; }
+/** Big motionless four-armed silhouette for the animated title backdrop. */
+function drawTitleHero(x,y,scale,t){
+  ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+  const breath=Math.sin(t*1.4)*0.8;
+  ctx.fillStyle="#07050a";
+  ctx.beginPath(); ctx.moveTo(-12,-40-breath); ctx.lineTo(12,-40-breath);
+  ctx.quadraticCurveTo(26+Math.sin(t*0.9)*3,-18,22+Math.sin(t*1.3)*4,0);
+  ctx.lineTo(14,-5); ctx.lineTo(8,1); ctx.lineTo(1,-5); ctx.lineTo(-6,1); ctx.lineTo(-12,-4);
+  ctx.lineTo(-20+Math.sin(t*1.1)*3,0); ctx.quadraticCurveTo(-24,-18,-12,-40-breath); ctx.closePath(); ctx.fill();
+  // FOUR arms: the upper pair raised, the lower pair spread
+  ctx.strokeStyle="#07050a"; ctx.lineWidth=6; ctx.lineCap="round"; ctx.lineJoin="round";
+  const hands=[[-27,-62-breath*2],[27,-62-breath*2],[-30,-20+breath],[30,-20+breath]];
+  hands.forEach((hd,i)=>{ const sd=i%2?1:-1, sy=(i<2?-36:-29)-breath;
+    ctx.beginPath(); ctx.moveTo(sd*9,sy); ctx.lineTo(sd*20,(sy+hd[1])/2+5); ctx.lineTo(hd[0],hd[1]); ctx.stroke(); });
+  ctx.beginPath(); ctx.arc(0,-53-breath,15,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-11,-55-breath); ctx.lineTo(-23,-63-breath); ctx.lineTo(-11,-47-breath);
+  ctx.moveTo(11,-55-breath); ctx.lineTo(23,-63-breath); ctx.lineTo(11,-47-breath); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-4,-66-breath); ctx.quadraticCurveTo(-14,-80-breath,-19,-66-breath); ctx.lineTo(-8,-62-breath); ctx.closePath(); ctx.fill();
+  ctx.save(); ctx.globalCompositeOperation="lighter";
+  const fl=0.75+Math.sin(t*5.3)*0.12+Math.sin(t*13)*0.08;
+  for(const sd of [-1,1]){ glowCircle(sd*5.5,-53-breath,5.5,"255,150,40",fl); glowCircle(sd*5.5,-53-breath,1.8,"255,255,255",fl); }
+  const palmCols=["255,150,40","160,220,255","255,230,120","180,92,255"];
+  hands.forEach((hd,i)=>{ glowCircle(hd[0],hd[1],12+Math.sin(t*4+i*1.7)*2.5,palmCols[i],0.8); glowCircle(hd[0],hd[1],3,"255,255,255",0.65); });
+  ctx.restore(); ctx.restore();
+}
 let toastTimer=null;
 function toast(msg,ms){
   const box=$("toast"); if(!box) return;
@@ -981,8 +1205,17 @@ function checkRiftProgress(){
 let lastTs=0;
 function loop(ts){
   requestAnimationFrame(loop);
-  const dt=Math.min(0.05,(ts-lastTs)/1000||0.016); lastTs=ts;
-  if(gameState==="playing" && !panelOpen){ update(dt); }
+  const raw=(ts-lastTs)/1000||0.016;
+  const dt=Math.min(0.05,raw); lastTs=ts;
+  // Adaptive resolution: if the average frame rate stays under ~45 FPS for a
+  // full 2-second window, lower the render scale a step (never below 0.55),
+  // so slow phones keep the game fluid. It only ever steps down, never oscillates.
+  if(raw<0.25){ FX.perfT+=raw; FX.perfN++; }
+  if(FX.perfT>=2){ if(FX.perfN/Math.max(0.001,FX.perfT)<45 && FX.renderScale>0.55){ FX.renderScale=Math.max(0.55,FX.renderScale-0.15); resize(); } FX.perfT=0; FX.perfN=0; }
+  if(gameState==="playing" && !panelOpen){
+    if(W && (W.hitStop||0)>0){ W.hitStop-=dt; } // hit-stop: frozen frames sell the weight of a combo
+    else update(dt);
+  }
   render();
 }
 function update(dt){
@@ -992,6 +1225,10 @@ function update(dt){
   // Timers
   p.dodgeCd=Math.max(0,p.dodgeCd-dt); p.iframe=Math.max(0,p.iframe-dt); p.hurtT=Math.max(0,p.hurtT-dt);
   p.castT=Math.max(0,p.castT-dt); p.ascendT=Math.max(0,p.ascendT-dt); p.phoenixCd=Math.max(0,p.phoenixCd-dt);
+  p.castFxT=Math.max(0,(p.castFxT||0)-dt); p.squashT=Math.max(0,(p.squashT||0)-dt);
+  // Dash afterimages while dodging
+  if(p.dodgeT>0){ W.ghostT=(W.ghostT||0)-dt;
+    if(W.ghostT<=0){ W.ghostT=0.045; if(FX.ghosts.length>=6) FX.ghosts.shift(); FX.ghosts.push({x:p.x,y:p.y,face:p.face,t:0,life:0.34}); } }
   for(const sp of SPELLS){ /* cooldowns tracked against W.time */ }
   // Movement
   let mx=0,my=0;
@@ -1023,18 +1260,23 @@ function update(dt){
   // Explored fog-of-war grid (32px cells on minimap scale stored as chapter grid)
   markExplored();
   if(G.guild==="life" && !p.dead) p.hp=Math.min(maxHp(), p.hp + dt*(1.2 + maxHp()*0.004)); // Lifeweaver slow regeneration
+  updateAtmosphere(dt);
   updateEnemies(dt); updatePet(dt); updateStarter(dt); updateProjectiles(dt); updateZones(dt); updateFx(dt);
   checkRiftProgress();
   // Interact button visibility
   const ni=nearestInteract();
+  W.interactTarget=ni?{x:ni.obj.x,y:ni.obj.y}:null;
   const ib=$("interactBtn");
   if(ni){ ib.style.display="block"; ib.textContent=ni.label; } else ib.style.display="none";
   // Boss bar
   if(W.bossRef && W.bossRef.hp>0){ $("bossbar").style.display="block"; $("bossName").textContent=W.bossRef.name+(W.bossRef.phase>1?" — "+W.bossRef.phase+". fázis":""); $("bossfill").style.width=clamp(W.bossRef.hp/W.bossRef.maxHp*100,0,100)+"%"; }
   else $("bossbar").style.display="none";
-  // Camera
+  // Camera: smooth follow with a slight look-ahead toward the aim direction
   const cw=$("game").width, chh=$("game").height;
-  W.cam.x=clamp(p.x-cw/2,0,Math.max(0,w.size-cw)); W.cam.y=clamp(p.y-chh/2,0,Math.max(0,w.size-chh));
+  const lookX=p.x+Math.cos(p.aim)*26, lookY=p.y+Math.sin(p.aim)*18;
+  const camTX=clamp(lookX-cw/2,0,Math.max(0,w.size-cw)), camTY=clamp(lookY-chh/2,0,Math.max(0,w.size-chh));
+  if(W.camInit){ const ck=1-Math.exp(-dt*7); W.cam.x+=(camTX-W.cam.x)*ck; W.cam.y+=(camTY-W.cam.y)*ck; }
+  else { W.cam.x=camTX; W.cam.y=camTY; W.camInit=true; }
   W.shake=Math.max(0,W.shake-dt*26);
   W.mmT=(W.mmT||0)-dt; if(W.mmT<=0){ W.mmT=0.15; drawMinimap(); }
   refreshOrbs();
@@ -1193,6 +1435,10 @@ function updateProjectiles(dt){
       if(e.hp<=0) continue;
       if(Math.hypot(e.x-pr.x,e.y-pr.y)<e.r+pr.r){
         damageEnemy(e,pr.dmg,pr.el);
+        addLight(pr.x,pr.y,pr.aoe>0?150:95,0.28,0.75);
+        if(pr.el==="fire") addDecal(pr.aoe>0?"crater":"scorch",pr.x,pr.y,pr.aoe>0?46:26);
+        else if(pr.el==="frost") addDecal("frost",pr.x,pr.y,30);
+        if(pr.aoe>0) addRing(pr.x,pr.y,8,pr.aoe,0.35,"255,150,60");
         if(pr.aoe>0){ burstFx(pr.x,pr.y,pr.col||"#ff9a3c",14); for(const e2 of W.enemies) if(e2!==e&&Math.hypot(e2.x-pr.x,e2.y-pr.y)<pr.aoe) damageEnemy(e2,pr.dmg*0.6,pr.el); pr.life=0; }
         else if(pr.spell==="frost"||pr.spell==="fire"){ pr.life=0; }
         break;
@@ -1219,7 +1465,7 @@ function updateZones(dt){
       if(Math.random()<0.6) W.particles.push({x:z.x+rand(-z.r,z.r),y:z.y+rand(-z.r,z.r),vx:rand(-20,20),vy:rand(-30,-5),t:0.3,max:0.3,color:"#b48cff",r:2});
     }
     if(z.kind==="danger" && z.t<=0){
-      burstFx(z.x,z.y,"#ff5a3c",22); AudioSys.combo();
+      burstFx(z.x,z.y,"#ff5a3c",22); AudioSys.combo(); addDecal("crater",z.x,z.y,z.r*0.8,3.2); addRing(z.x,z.y,10,z.r,0.4,"255,120,60"); addLight(z.x,z.y,170,0.35,0.85);
       if(Math.hypot(p.x-z.x,p.y-z.y)<z.r && p.iframe<=0 && p.dodgeT<=0) hurtPlayer(z.dmg,null);
       for(const e of W.enemies) if(Math.hypot(e.x-z.x,e.y-z.y)<z.r) damageEnemy(e,20,"fire");
     }
@@ -1229,13 +1475,18 @@ function updateZones(dt){
 function updateFx(dt){
   for(const pt of W.particles){ pt.t-=dt; pt.x+=(pt.vx||0)*dt; pt.y+=(pt.vy||0)*dt; }
   W.particles=W.particles.filter(pt=>pt.t>0);
-  for(const f of W.floaters){ f.t-=dt; f.y-=34*dt; }
+  // Damage numbers fly on an arc (rise, gravity, sideways drift); other floaters drift straight up
+  for(const f of W.floaters){ f.t-=dt;
+    if(f.num){ f.vy+=300*dt; f.x+=f.vx*dt; f.vx*=Math.max(0,1-3*dt); f.y+=f.vy*dt; }
+    else f.y-=34*dt; }
   W.floaters=W.floaters.filter(f=>f.t>0);
+  updateFxPools(dt);
 }
 
 // ---------- Rendering ----------
 const cv=$("game"), ctx=cv.getContext("2d");
-function resize(){ cv.width=window.innerWidth; cv.height=window.innerHeight; }
+function pxScale(){ return cv.width/(window.innerWidth||cv.width||1); } // CSS px -> canvas px (adaptive resolution)
+function resize(){ cv.width=Math.max(200,Math.floor(window.innerWidth*FX.renderScale)); cv.height=Math.max(200,Math.floor(window.innerHeight*FX.renderScale)); }
 window.addEventListener("resize",resize); resize();
 function render(){
   const w=cv.width,h=cv.height;
@@ -1275,11 +1526,16 @@ function render(){
   for(const c of world.chests) if(!c.opened) drawChest(c);
   // Zones under entities
   for(const z of W.zones) drawZone(z);
+  // Ported FX under the actors: ground decals, shock rings, death dissolves, interact highlight
+  drawFxGround();
+  drawInteractRing();
   // NPCs
   for(const n of world.npcs) drawNpc(n);
   // Companions: the guild starter companion (own slot) and the level-10 pet
   if(W.starter&&!W.starter.dead) drawStarterCompanion(W.starter);
   if(W.pet&&!W.pet.dead) drawPet(W.pet);
+  // Dash afterimages behind the actors
+  drawGhosts();
   // Enemies sorted by y with player
   const drawables=[];
   for(const e of W.enemies) if(e.hp>0) drawables.push({y:e.y,f:()=>drawEnemy(e)});
@@ -1298,23 +1554,82 @@ function render(){
     else if(pt.ring){ ctx.strokeStyle=pt.color; ctx.globalAlpha=a; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(pt.x,pt.y,pt.r*(1.6-a*0.6)+20,0,6.29); ctx.stroke(); ctx.globalAlpha=1; }
     else { ctx.globalAlpha=a; ctx.fillStyle=pt.color; ctx.beginPath(); ctx.arc(pt.x,pt.y,pt.r,0,6.29); ctx.fill(); ctx.globalAlpha=1; }
   }
-  // Floaters
-  ctx.textAlign="center"; ctx.font="bold 14px 'Segoe UI',sans-serif";
-  for(const f of W.floaters){ ctx.globalAlpha=clamp(f.t,0,1); ctx.fillStyle=f.color; ctx.strokeStyle="rgba(0,0,0,.7)"; ctx.lineWidth=3;
-    ctx.strokeText(f.text,f.x,f.y); ctx.fillText(f.text,f.x,f.y); ctx.globalAlpha=1; }
+  drawFxAir();
+  // Floaters: damage numbers arc; criticals pop with a gold outline
+  ctx.textAlign="center";
+  for(const f of W.floaters){ const age=(f.max||1.1)-f.t, kk=age/(f.max||1.1);
+    ctx.globalAlpha=kk>0.6?1-(kk-0.6)/0.4:1;
+    if(f.crit){ const pop=age<0.12?0.6+(age/0.12)*0.75:1+Math.max(0,0.3-age)*1.1;
+      ctx.font="800 "+Math.round(19*pop)+"px 'Segoe UI',sans-serif"; ctx.lineJoin="round";
+      ctx.lineWidth=6; ctx.strokeStyle="rgba(40,20,0,.9)"; ctx.strokeText(f.text,f.x,f.y);
+      ctx.lineWidth=2.5; ctx.strokeStyle="#ffb02e"; ctx.strokeText(f.text,f.x,f.y);
+      ctx.fillStyle="#fff6c8"; ctx.fillText(f.text,f.x,f.y);
+    } else { ctx.font=(f.num?"800 ":"bold ")+"14px 'Segoe UI',sans-serif"; ctx.fillStyle=f.color; ctx.strokeStyle="rgba(0,0,0,.7)"; ctx.lineWidth=3;
+      ctx.strokeText(f.text,f.x,f.y); ctx.fillText(f.text,f.x,f.y); }
+    ctx.globalAlpha=1; }
+  ctx.lineJoin="miter";
   ctx.restore();
+  // Ported lighting & atmosphere, in screen space above the lit scene
+  drawLightmap(w,h,shx,shy);
+  drawAtmosphereFog(w,h);
+  drawBossArrow(w,h);
   // Fog vignette in chapter color
   const grad=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*0.42,w/2,h/2,Math.max(w,h)*0.75);
   grad.addColorStop(0,"rgba(0,0,0,0)"); grad.addColorStop(1,ch.fog+"cc");
   ctx.fillStyle=grad; ctx.fillRect(0,0,w,h);
 }
 function drawMenuBackdrop(w,h){
+  // Animated title backdrop (ported from the Claude version's title scene):
+  // storm clouds, a pulsing rift glow on the horizon, rising embers, a ruined
+  // skyline and the four-armed hero's silhouette behind the menu panel.
   const t=performance.now()/1000;
-  const g=ctx.createRadialGradient(w/2,h*0.4,60,w/2,h/2,Math.max(w,h)*0.7);
-  g.addColorStop(0,"#2a1e4d"); g.addColorStop(1,"#07060c"); ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
-  ctx.fillStyle="rgba(255,211,77,.8)";
-  for(let i=0;i<60;i++){ const x=(i*137.5)%w, y=(i*89.3)%h; ctx.globalAlpha=0.3+0.3*Math.sin(t*2+i); ctx.fillRect(x,y,2,2); }
+  const sky=ctx.createLinearGradient(0,0,0,h);
+  sky.addColorStop(0,"#0a0714"); sky.addColorStop(0.55,"#241226"); sky.addColorStop(0.78,"#4a1e12"); sky.addColorStop(1,"#0d0705");
+  ctx.fillStyle=sky; ctx.fillRect(0,0,w,h);
+  // Wide screens: the menu panel sits on the left, so the hero stands clear
+  // beside it on the right. Narrow screens: the panel sits at the top, so
+  // the hero stands centred below it, still fully visible.
+  const narrow=w<760;
+  const s=Math.min(w,h)/400, hx=narrow?w*0.5:w*0.74, hy=narrow?h*0.99:h*0.82, heroScale=narrow?1.7*s:2.5*s;
+  ctx.save(); ctx.globalCompositeOperation="lighter";
+  const pulse=0.75+Math.sin(t*0.9)*0.12+Math.sin(t*2.3)*0.05;
+  glowCircle(hx,hy-40*s,300*s,"255,120,40",0.30*pulse);
+  glowCircle(hx-30*s,hy-110*s,210*s,"150,70,230",0.20*pulse);
+  ctx.restore();
+  // Drifting storm clouds in three depth layers
+  const img=cloudSprite();
+  for(const c of FX.clouds){ const cw=w*0.62*c.s, chh=cw*0.5, span=w+cw;
+    const x=((c.x*span+t*c.v*(1+c.layer*0.6)*span)%span)-cw;
+    ctx.globalAlpha=0.75+c.layer*0.12; ctx.drawImage(img,x,c.y*h-chh*0.4,cw,chh); }
   ctx.globalAlpha=1;
+  // Jagged ruined skyline and the ground the hero stands on
+  ctx.fillStyle="#08060a"; ctx.beginPath(); ctx.moveTo(0,h);
+  const N=28;
+  for(let i=0;i<=N;i++){ const tt=i/N, tower=i%5===2?0.1:i%7===3?0.06:0;
+    const y=h*(0.86-tower-Math.abs(Math.sin(i*12.9898))*0.035);
+    ctx.lineTo(tt*w,y); ctx.lineTo((tt+0.6/N)*w,y); }
+  ctx.lineTo(w,h); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(hx,hy+22*s,190*s,34*s,0,0,6.29); ctx.fill();
+  ctx.fillRect(0,hy+22*s,w,Math.max(0,h-hy-22*s));
+  drawTitleHero(hx,hy,heroScale,t);
+  // Embers rising past the camera
+  ctx.save(); ctx.globalCompositeOperation="lighter";
+  const q=fxQuality(), n=q==="low"?20:q==="medium"?40:60;
+  for(let i=0;i<n;i++){ const e=FX.titleEmbers[i]; if(!e) break;
+    const yy=1-((e.y+t*e.v)%1), xx=e.x+Math.sin(t*0.7+e.ph)*0.02+(1-yy)*0.04;
+    glowCircle(xx*w,yy*h,e.s*2.6*s,"255,110,40",(0.35+Math.sin(t*3+e.ph)*0.2)*Math.min(1,yy*3)); }
+  ctx.restore();
+  // Darken only behind the menu panel so it stays readable, while the
+  // backdrop (hero, rift glow, skyline, embers) stays clear beside it.
+  if(narrow){
+    const lg=ctx.createLinearGradient(0,0,0,h);
+    lg.addColorStop(0,"rgba(5,4,7,0.55)"); lg.addColorStop(0.5,"rgba(5,4,7,0.12)"); lg.addColorStop(0.75,"rgba(5,4,7,0)");
+    ctx.fillStyle=lg; ctx.fillRect(0,0,w,h);
+  } else {
+    const lg=ctx.createLinearGradient(0,0,w,0);
+    lg.addColorStop(0,"rgba(5,4,7,0.6)"); lg.addColorStop(0.45,"rgba(5,4,7,0.12)"); lg.addColorStop(0.62,"rgba(5,4,7,0)");
+    ctx.fillStyle=lg; ctx.fillRect(0,0,w,h);
+  }
 }
 function drawDecor(d,ch){
   ctx.save(); ctx.translate(d.x,d.y); ctx.scale(d.s,d.s);
@@ -1596,13 +1911,30 @@ function drawWizard(p){
   //  moon: dark-blue elf mage, blue-white wisps, moonlit vortex with a crescent.
   const t=W.time, th=guildTheme(), gd=guildDef(), style=gd?gd.id:"ember";
   const flamePal=style==="ember"?["#e2541e","#ff9a3c","#ffe97a"]:[th.spell,th.spellLight,"#ffffff"];
+  // The eye colour follows the element currently in use (hero polish)
+  const eyeCol=p.ascendT>0?"#ffd34d":((p.castFxT||0)>0?({fire:"#ffb35c",lightning:"#ffe97a",frost:"#cfeeff",void:"#e6b3ff",nature:"#b0ffc0",moon:"#d6f0ff"}[p.castEl]||th.eye):th.eye);
   ctx.save(); ctx.translate(p.x,p.y);
+  // Squash & stretch on hit
+  if((p.squashT||0)>0){ const sq=Math.sin(clamp(p.squashT/0.24,0,1)*Math.PI); ctx.scale(1+sq*0.16,1-sq*0.13); }
   if(p.iframe>0&&p.dodgeT<=0&&Math.floor(t*14)%2===0) ctx.globalAlpha=0.45;
   // Guild ambient at the feet
   if(style==="shadow"){ ctx.fillStyle="rgba(150,80,230,.14)"; ctx.beginPath(); ctx.ellipse(-4,13,20,7,0,0,6.29); ctx.ellipse(7,15,14,5.5,0,0,6.29); ctx.fill(); }
   if(style==="life"){ ctx.fillStyle="rgba(92,230,138,.10)"; ctx.beginPath(); ctx.ellipse(0,13,19,7,0,0,6.29); ctx.fill(); }
   if(style==="moon"){ ctx.fillStyle="rgba(107,178,255,.10)"; ctx.beginPath(); ctx.ellipse(0,13,19,7,0,0,6.29); ctx.fill(); }
   ctx.fillStyle="rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(0,16,17,5.5,0,0,6.29); ctx.fill();
+  // Rotating rune circle under the feet while casting / ascending (hero polish)
+  if((p.castFxT||0)>0||p.ascendT>0){
+    const elCol=p.ascendT>0?"#ffd34d":({fire:"#ff9a3c",lightning:"#ffe97a",frost:"#9fd8ff",void:"#b45cff",nature:"#5ce68a",moon:"#6bb2ff"}[p.castEl]||th.spell);
+    ctx.save(); ctx.translate(0,14); ctx.scale(1,0.42);
+    ctx.globalAlpha=(p.ascendT>0?0.9:clamp((p.castFxT||0)/0.5,0,1)*0.9)*(ctx.globalAlpha||1);
+    ctx.strokeStyle=elCol; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,0,30,0,6.29); ctx.stroke();
+    ctx.lineWidth=1.2; ctx.beginPath(); ctx.arc(0,0,22,0,6.29); ctx.stroke();
+    ctx.rotate(t*3); ctx.lineWidth=2;
+    for(let i=0;i<8;i++){ const a=i/8*6.283, ca=Math.cos(a), sa=Math.sin(a);
+      ctx.beginPath(); ctx.moveTo(ca*23,sa*23); ctx.lineTo(ca*29,sa*29); ctx.stroke();
+      if(i%2===0){ ctx.beginPath(); ctx.moveTo(ca*9,sa*9); ctx.lineTo(Math.cos(a+2.2)*21,Math.sin(a+2.2)*21); ctx.stroke(); } }
+    ctx.restore();
+  }
   const bob=Math.sin(t*3.2)*1.3;
   const moving=(Math.abs(p.x-(p._lx||p.x))>0.05||Math.abs(p.y-(p._ly||p.y))>0.05); p._lx=p.x; p._ly=p.y;
   const sway=moving?Math.sin(t*7)*2.2:Math.sin(t*2.2)*0.9;
@@ -1704,7 +2036,7 @@ function drawWizard(p){
     ctx.shadowBlur=0; ctx.fillStyle=th.hood; ctx.beginPath(); ctx.arc(1.2,-24.1+bob,2.3,0,6.29); ctx.fill();
   }
   // Glowing eyes under the hood, in the guild colour
-  ctx.fillStyle=th.eye; ctx.shadowColor=th.spell; ctx.shadowBlur=7;
+  ctx.fillStyle=eyeCol; ctx.shadowColor=eyeCol; ctx.shadowBlur=7;
   ctx.beginPath(); ctx.ellipse(-2.8,-14.6+bob,1.7,style==="stone"?0.85:1.15,0,0,6.29); ctx.ellipse(2.8,-14.6+bob,1.7,style==="stone"?0.85:1.15,0,0,6.29); ctx.fill();
   ctx.shadowBlur=0;
   // All FOUR hands carry the guild's power: fire (Emberflame), green nature wisps (Lifeweaver),
@@ -2270,8 +2602,8 @@ window.addEventListener("keydown",e=>{
   if(k==="escape") openPause();
 });
 window.addEventListener("keyup",e=>{ if(W) W.keys[e.key.toLowerCase()]=false; });
-cv.addEventListener("mousemove",e=>{ if(W){ W.pointer.x=e.clientX; W.pointer.y=e.clientY; } });
-cv.addEventListener("mousedown",e=>{ AudioSys.init(); if(W&&gameState==="playing"&&!panelOpen){ W.pointer.down=true; W.pointer.x=e.clientX; W.pointer.y=e.clientY; } });
+cv.addEventListener("mousemove",e=>{ if(W){ const ps=pxScale(); W.pointer.x=e.clientX*ps; W.pointer.y=e.clientY*ps; } });
+cv.addEventListener("mousedown",e=>{ AudioSys.init(); if(W&&gameState==="playing"&&!panelOpen){ const ps=pxScale(); W.pointer.down=true; W.pointer.x=e.clientX*ps; W.pointer.y=e.clientY*ps; } });
 window.addEventListener("mouseup",()=>{ if(W) W.pointer.down=false; });
 // Touch: joystick + buttons
 function isTouch(){ return ("ontouchstart" in window)||navigator.maxTouchPoints>0; }
