@@ -229,7 +229,7 @@ label.ck input{width:20px;height:20px;accent-color:var(--bronze)}
   <div id="toast"></div>
 </div>
 
-<div id="rotateHint"><div>📱<br><b>Fordítsd fekvő helyzetbe a telefonod!</b><br><span class="small">A Négykezű Varázsló fekvő nézetben játszható a legjobban.</span></div></div>
+<div id="rotateHint"><div>📱<br><b>Fordítsd fekvő helyzetbe a telefonod!</b><br><span class="small">A Négykezű Varázsló fekvő nézetben játszható igazán jól.</span></div></div>
 
 <!-- Generic panel overlay -->
 <div class="overlay" id="overlay"><div class="panel" id="panelBox"></div></div>
@@ -242,12 +242,12 @@ label.ck input{width:20px;height:20px;accent-color:var(--bronze)}
     <p style="margin:6px 0 2px">Az utolsó varázslórend örököse négy kézzel szórja a tüzet, a villámot és a fagyot — a Kies Pusztától a Bukott Fővárosig, Malakortól egészen Xar'Thulig.</p>
     <div id="startBtns"></div>
     <p class="small" style="text-align:left;margin-top:14px">
-      Irányítás: <span class="kbd">W A S D</span> mozgás · egér célzás, kattintás lövés · <span class="kbd">1–6</span> varázslat ·
+      Irányítás: <span class="kbd">W A S D</span> mozgás · egérrel célzol, kattintással lősz · <span class="kbd">1–6</span> varázslat ·
       <span class="kbd">Szóköz</span> kitérés · <span class="kbd">Q</span> ital · <span class="kbd">E</span> interakció ·
       <span class="kbd">C</span> karakter · <span class="kbd">I</span> táska · <span class="kbd">Esc</span> szünet.
-      Telefonon: lebegő joystick bal oldalt, tűz / kitérés / ital gombok jobb oldalt.
+      Telefonon: lebegő joystick bal oldalt, jobb oldalt a tűz, a kitérés és az ital gombja.
     </p>
-    <div class="ver">v6 · Gótikus kiadás — a mentés ezen az eszközön, a böngészőben tárolódik (localStorage), és kóddal átvihető másik eszközre.</div>
+    <div class="ver">v6 · Gótikus kiadás — a mentésed ezen az eszközön, a böngésződben pihen (localStorage); kóddal másik eszközre is átviheted.</div>
   </div>
 </div>
 
@@ -306,12 +306,12 @@ function haptic(ms){ if(G && G.settings.haptics && navigator.vibrate) navigator.
 
 // ---------- Static data ----------
 const SPELLS = [
-  {id:"fire",   name:"Tűzcsóva",               icon:"🔥", el:"fire",     unlock:1,  mana:8,  cd:0.32, desc:"Négy kézből szálló tűzgolyók. Égést okoz."},
-  {id:"bolt",   name:"Villámlánc",             icon:"⚡", el:"lightning",unlock:3,  mana:16, cd:0.85, desc:"Villám, amely akár 4 ellenség között ugrál. Sokkol."},
-  {id:"frost",  name:"Fagyhullám",             icon:"❄️", el:"frost",   unlock:5,  mana:18, cd:1.1,  desc:"Terülő fagyhullám, lassít és fagyaszt."},
-  {id:"inferno",name:"Négykezű Pokoltűz",      icon:"☄️", el:"fire",    unlock:7,  mana:30, cd:2.6,  desc:"Négy hatalmas tűzgömb egyszerre, nagy robbanással."},
-  {id:"vortex", name:"Dimenzió-örvény",        icon:"🌀", el:"void",    unlock:10, mana:34, cd:5,    desc:"Örvény, amely magához rántja és tépi az ellenségeket. Vaelentől tanulod."},
-  {id:"ascend", name:"A Négy Kéz Felemelkedése",icon:"✋", el:"void",   unlock:14, mana:50, cd:14,   desc:"Ultimate: 6 másodpercig minden varázslat erősödik, a lehűlés feleződik."}
+  {id:"fire",   name:"Tűzcsóva",               icon:"🔥", el:"fire",     unlock:1,  mana:8,  cd:0.32, desc:"Négy kézből szálló tűzgolyók. Akit eltalálnak, lángra kap."},
+  {id:"bolt",   name:"Villámlánc",             icon:"⚡", el:"lightning",unlock:3,  mana:16, cd:0.85, desc:"Villám, amely akár 4 ellenség között pattog. Akit ér, sokkot kap."},
+  {id:"frost",  name:"Fagyhullám",             icon:"❄️", el:"frost",   unlock:5,  mana:18, cd:1.1,  desc:"Terülő fagyhullám: lassítja, végül jégbe zárja áldozatait."},
+  {id:"inferno",name:"Négykezű Pokoltűz",      icon:"☄️", el:"fire",    unlock:7,  mana:30, cd:2.6,  desc:"Négy óriási tűzgömb egyszerre — a becsapódás mindent felperzsel."},
+  {id:"vortex", name:"Dimenzió-örvény",        icon:"🌀", el:"void",    unlock:10, mana:34, cd:5,    desc:"Örvény, amely magához rántja és szaggatja az ellenséget. Vaelentől tanulod majd."},
+  {id:"ascend", name:"A Négy Kéz Felemelkedése",icon:"✋", el:"void",   unlock:14, mana:50, cd:14,   desc:"A rend ősi hatalma: 6 másodpercig minden varázslatod erősödik, a lehűlés feleződik."}
 ];
 const RARITIES = [
   {id:"common", name:"Közönséges", w:52, mult:1},
@@ -324,16 +324,16 @@ const ITEM_TYPES = [
   {slot:"weapon", name:"Bot",     icons:["🪄"], base:"dmg"},
   {slot:"weapon", name:"Pálca",   icons:["✨"], base:"dmg"},
   {slot:"armor",  name:"Köpeny",  icons:["🧥"], base:"armor"},
-  {slot:"armor",  name:"Ruházat", icons:["🥋"], base:"armor"},
+  {slot:"armor",  name:"Köntös", icons:["🥋"], base:"armor"},
   {slot:"amulet", name:"Amulett", icons:["📿"], base:"int"},
   {slot:"ring",   name:"Gyűrű",   icons:["💍"], base:"dex"}
 ];
 const LEGENDARY_EFFECTS = [
-  {id:"phoenix", name:"Főnix Szíve",        desc:"Halálos sebzésnél 30% élettel feltámadsz (120 mp lehűlés)."},
+  {id:"phoenix", name:"Főnix Szíve",        desc:"Ha halálos ütés ér, 30% élettel támadsz fel a hamvaidból (120 mp lehűlés)."},
   {id:"storm",   name:"Viharhívó Koronája", desc:"A Villámlánc +2 célpontra ugrik."},
-  {id:"frostbite",name:"Örökfagy Magja",    desc:"A Fagyhullám sosem lassít ki: a fagyasztott célok +40% sebzést kapnak."},
+  {id:"frostbite",name:"Örökfagy Magja",    desc:"A Fagyhullám fagyja sosem enged: a jégbe zárt célpontok +40% sebzést szenvednek."},
   {id:"greed",   name:"Kapzsi Démon Szeme", desc:"+60% arany minden forrásból."},
-  {id:"thorns",  name:"Tövispáncél Szíve",  desc:"A kapott sebzés 25%-a visszaverődik a támadóra."},
+  {id:"thorns",  name:"Tövispáncél Szíve",  desc:"A kapott sebzés 25%-át a páncél visszaüti a támadóra."},
   {id:"swift",   name:"Négy Szél Talizmánja",desc:"+18% mozgási sebesség, a kitérés lehűlése −30%."}
 ];
 const ENEMY_TYPES = {
@@ -343,13 +343,13 @@ const ENEMY_TYPES = {
   wraith: {name:"Láp Lidérc",       hp:44, dmg:12, spd:105, r:16, xp:28, color:"#4fa38a", ranged:true},
   golem:  {name:"Mocsári Gólem",    hp:120,dmg:18, spd:50,  r:24, xp:48, color:"#5a6e4a", ranged:false},
   knight: {name:"Bukott Lovag",     hp:95, dmg:17, spd:82,  r:19, xp:44, color:"#6a6f8a", ranged:false},
-  acolyte:{name:"Xar'kultusz Papja",hp:60, dmg:15, spd:88,  r:16, xp:40, color:"#9a4f7a", ranged:true},
+  acolyte:{name:"Xar'Thul Papja",hp:60, dmg:15, spd:88,  r:16, xp:40, color:"#9a4f7a", ranged:true},
   horror: {name:"Dimenziószörny",   hp:150,dmg:22, spd:70,  r:23, xp:65, color:"#8a2f5a", ranged:false}
 };
 const PET_TYPES = [
-  {id:"wolf",  name:"Parázsfarkas", icon:"🐺", role:"Támadó",        price:1500, color:"#e2703a", desc:"Harap és éget. Aura: +8% sebzés."},
-  {id:"owl",   name:"Rúnabagoly",   icon:"🦉", role:"Mágikus / támogató", price:2000, color:"#7ab5e2", desc:"Mágikus lövedékek. Aura: +12% mana-visszatöltés."},
-  {id:"golem", name:"Kőgólem",      icon:"🗿", role:"Védelmező / tank", price:2500, color:"#9a9a8a", desc:"Magára vonja a figyelmet. Aura: +12% páncél."}
+  {id:"wolf",  name:"Parázsfarkas", icon:"🐺", role:"Támadó",        price:1500, color:"#e2703a", desc:"Harap, és a harapása éget. Aura: +8% sebzés."},
+  {id:"owl",   name:"Rúnabagoly",   icon:"🦉", role:"Mágikus / támogató", price:2000, color:"#7ab5e2", desc:"Mágikus lövedékeket szór. Aura: +12% mana-visszatöltés."},
+  {id:"golem", name:"Kőgólem",      icon:"🗿", role:"Védelmező / tank", price:2500, color:"#9a9a8a", desc:"Magára vonja az ellenség figyelmét. Aura: +12% páncél."}
 ];
 
 // Starter companions: one per guild, with the hero from the very start in their own companion slot,
@@ -359,29 +359,29 @@ const PET_TYPES = [
 const STARTER_TYPES = [
   {id:"fox", guild:"ember", name:"Parázs, a Tűzróka", shortName:"Parázs", icon:"🦊", role:"Kezdő társ · tűz", color:"#ff7a2a", color2:"#ffd34d",
    el:"fire", baseHp:55, baseDmg:8, followSpd:262, chaseSpd:245, auraTag:"🔥 tűz aura",
-   auraDesc:"Tűz aura: +10% tűzsebzés, és a közeli ellenségek lassan égnek.",
-   abilityName:"Lángcsóva", abilityDesc:"Aktív képesség: Lángcsóva — tűzgyűrű a róka körül.",
-   desc:"Lángszőrű, izzó szemű tűzróka a hamuból. Hűséges, bátor, a farka sosem alszik ki."},
+   auraDesc:"Tűz aura: +10% tűzsebzés, a közeli ellenségek pedig lassan perzselődnek.",
+   abilityName:"Lángcsóva", abilityDesc:"Aktív képesség: Lángcsóva — tűzgyűrű robban a róka körül.",
+   desc:"Hamuból született tűzróka: szőre láng, szeme parázs. Hűséges és bátor — a farka sosem alszik ki."},
   {id:"panther", guild:"shadow", name:"Éjfél, az Árnyékpárduc", shortName:"Éjfél", icon:"🐈‍⬛", role:"Kezdő társ · árnyék", color:"#b45cff", color2:"#7a2fd0",
    el:"void", baseHp:50, baseDmg:11, followSpd:288, chaseSpd:272, auraTag:"🌑 árnyék aura",
    auraDesc:"Árnyék aura: +5% kritikus esély, amíg Éjfél él.",
    abilityName:"Árnyékcsapás", abilityDesc:"Aktív képesség: Árnyékcsapás — gyors, kábító árnyékütés maga körül.",
-   desc:"Fekete párduc lila izzó szemekkel, lila ködben jár. Hangtalanul csap le, mielőtt észrevennéd."},
+   desc:"Fekete párduc, lila ködben jár, szeme lila tűzzel ég. Hangtalanul csap le — mire észbe kapsz, már késő."},
   {id:"turtle", guild:"stone", name:"Bazalt, a Rúnateknős", shortName:"Bazalt", icon:"🐢", role:"Kezdő társ · kő / láva", color:"#ff8c3a", color2:"#c96a1e",
    el:"fire", baseHp:125, baseDmg:6, followSpd:208, chaseSpd:190, auraTag:"🪨 kő aura",
    auraDesc:"Kő aura: +10% páncél, amíg Bazalt él.",
    abilityName:"Lávatörés", abilityDesc:"Aktív képesség: Lávatörés — kábító lávakitörés maga körül.",
-   desc:"Lángoló rúnákkal repedezett kőpáncélú teknős. Lassú, de rendíthetetlen — egy élő erőd."},
+   desc:"Kőpáncélos teknős, repedéseiben lángoló rúnák izzanak. Lassú, de rendíthetetlen — élő erődítmény."},
   {id:"deer", guild:"life", name:"Harmat, a Fényzarvas", shortName:"Harmat", icon:"🦌", role:"Kezdő társ · természet", color:"#5ce68a", color2:"#2f9e5f",
    el:"nature", baseHp:62, baseDmg:7, followSpd:272, chaseSpd:250, auraTag:"🌿 élet aura",
    auraDesc:"Élet aura: lassan gyógyít téged és a második társadat is.",
    abilityName:"Gyógyító Fény", abilityDesc:"Aktív képesség: Gyógyító Fény — visszaadja életerőd egy részét.",
-   desc:"Világító zöld szarvas levél-agancscsal. Léptei nyomán apró levelek és fény sarjad."},
+   desc:"Világító zöld szarvas, agancsa élő levél. Amerre lép, fény és friss hajtás sarjad a nyomában."},
   {id:"moonowl", guild:"moon", name:"Luna, a Holdbagoly", shortName:"Luna", icon:"🦉", role:"Kezdő társ · hold", color:"#6bb2ff", color2:"#3b7de2",
    el:"moon", baseHp:48, baseDmg:9, followSpd:278, chaseSpd:255, auraTag:"🌙 hold aura",
    auraDesc:"Hold aura: gyorsabb mana-visszatöltés, amíg Luna él.",
    abilityName:"Holdcsapás", abilityDesc:"Aktív képesség: Holdcsapás — kék holdfény-robbanás, manát is visszatölt.",
-   desc:"Világító kék bagoly, szemeiben holdfény. Csendben köröz körülötted, a hold nyelvén súg."}
+   desc:"Világító kék bagoly, szemében holdfény. Csendben köröz körülötted, a hold nyelvén súg."}
 ];
 const FOX_TYPE = STARTER_TYPES[0];
 function starterTypeForGuild(guildId){ const st=STARTER_TYPES.find(x=>x.guild===guildId); return st?st.id:"fox"; }
@@ -413,27 +413,27 @@ const GUILDS = [
   {id:"ember",  name:"Parázsláng Rend",        trait:"Bátorság",    icon:"🔥", companionId:"fox", spellLabel:"narancs tűz",
    palette:{cloak:"#1d1830", inner:"#171226", hood:"#221b38", trim:"#c9973f", eye:"#ffb35c", spell:"#ff7a1a", spellLight:"#ffd34d", skin:"#caa27a"},
    bonus:"+25% tűzsebzés, +10% támadás",
-   desc:"Csuklyás tűzvarázsló sötét köpenyben, arany rúnákkal és izzó narancs szemekkel — mind a négy kezében tűz lobog, felette lángoló rúnaörvény forog. Akik sosem hátrálnak meg: varázslataik vadabbul égnek, ütéseik bátrabban csapnak le.",
-   passive:"Passzív — Lángszív: a tűzvarázslatok +25% sebzést okoznak, minden támadásod +10%-kal erősebb."},
+   desc:"Csuklyás tűzvarázsló sötét köpenyben, arany rúnahímzéssel, izzó narancs szemmel. Mind a négy kezében tűz lobog, feje felett lángoló rúnaörvény forog. A Parázsláng sosem hátrál: varázslatai vadabbul égnek, ütései bátrabban csapnak le.",
+   passive:"Passzív — Lángszív: tűzvarázslataid +25% sebzést okoznak, minden támadásod +10%-kal erősebb."},
   {id:"shadow", name:"Suttogó Árnyak Rendje",  trait:"Ravaszság",   icon:"🗡️", companionId:"panther", spellLabel:"lila árnyék",
    palette:{cloak:"#251636", inner:"#190f28", hood:"#2f1b4d", trim:"#c07dff", eye:"#e6b3ff", spell:"#a64dff", spellLight:"#d9a5ff", skin:"#c4b2d9"},
    bonus:"+8% kritikus esély, +12% kitérés",
-   desc:"Lila csuklyás, maszkos alak, mind a négy kezében ívelt tőrrel és lila energiával, feje fölött lila rúnaörvény, körülötte lila köd. Az Árnyak suttogva járnak, és mindig egy lépéssel a csapás előtt járnak: gyakrabban találnak gyenge pontot — és gyakrabban térnek ki.",
+   desc:"Lila csuklyás, maszkos alak: mind a négy kezében ívelt tőr, pengéjén lila energia kanyarog, feje fölött lila rúnaörvény, körülötte lila köd. Az Árnyak suttogva járnak, mindig egy lépéssel a csapás előtt: gyakrabban találnak gyenge pontot, és gyakrabban térnek ki.",
    passive:"Passzív — Árnylépés: +8% kritikus esély, és 12% eséllyel teljesen kitérsz a feléd tartó sebzés elől."},
   {id:"stone",  name:"Kőszív Rend",            trait:"Kitartás",    icon:"🪨", companionId:"turtle", spellLabel:"narancs-tűz (láva)",
    palette:{cloak:"#3f3b38", inner:"#2b2926", hood:"#4c4741", trim:"#ff8c3a", eye:"#ffb35c", spell:"#ff7a1a", spellLight:"#ffc46b", skin:"#b09a7d"},
    bonus:"+20% életerő, +25% védelem",
-   desc:"Nehéz páncélos, csuklyás harcos-varázsló: repedezett kőpáncélján lávavonalak izzanak, felette narancs-tűz rúnaörvény kavarog. A Kőszívek rendíthetetlenek, mint a hegy — ők tartanak ki a legtovább a csatatéren.",
+   desc:"Nehéz páncélba zárt, csuklyás harcos-varázsló: repedezett kőpáncélján lávaerek izzanak, feje felett tűzörvény kavarog. A Kőszívek rendíthetetlenek, mint a hegy — ők esnek el utoljára a csatatéren.",
    passive:"Passzív — Kőszív: +20% maximális életerő és +25% páncél minden forrásból."},
   {id:"life",   name:"Életfonó Rend",          trait:"Együttérzés", icon:"🌿", companionId:"deer", spellLabel:"zöld természet",
    palette:{cloak:"#1f422a", inner:"#173521", hood:"#285434", trim:"#9fe870", eye:"#b0ffc0", spell:"#3ae27a", spellLight:"#c0ffd8", skin:"#dcbd93"},
-   bonus:"+gyógyítás, társak +15% erő",
-   desc:"Zöld druida elf, akit levelek és indák fonnak körül, felette zöld rúnaörvény virágzik. Az Életfonók másokért fonnak sorsot: gyógyitalaik hatásosabbak, testük lassan regenerálódik, és társaik is erősebben harcolnak mellettük.",
-   passive:"Passzív — Életfonál: az italok +20 százalékponttal többet gyógyítanak, lassú élet-regeneráció, és mindkét társad +15% sebzést és életerőt kap."},
+   bonus:"+erősebb gyógyítás, társak +15%-kal erősebbek",
+   desc:"Zöld druida elf, akit levelek és indák fonnak körül; feje felett zöld rúnaörvény virágzik. Az Életfonók másokért szőnek sorsot: gyógyitalaik hatásosabbak, sebeik lassan beforrnak, társaik pedig erősebben harcolnak mellettük.",
+   passive:"Passzív — Életfonál: gyógyitalaid +20 százalékponttal többet gyógyítanak, sebeid lassan beforrnak, mindkét társad +15% sebzést és életerőt kap."},
   {id:"moon",   name:"Holdszövő Rend",         trait:"Bölcsesség",  icon:"🌙", companionId:"moonowl", spellLabel:"kék holdfény",
    palette:{cloak:"#172a47", inner:"#101f36", hood:"#1e365c", trim:"#9fd0ff", eye:"#d6f0ff", spell:"#4d9fff", spellLight:"#cfeaff", skin:"#d3dce9"},
    bonus:"+25% mana, +8% varázslaterő",
-   desc:"Kék holdmágus elf sötétkék köpenyben: felette kék-fehér rúnaörvény és holdsarló ragyog. A Holdszövők az éjszaka csendjében szövik a mágiát — mélyebb manakútjukból hosszabb és erősebb varázslatokra telik.",
+   desc:"Kék holdmágus elf sötétkék köpenyben: feje felett kék-fehér rúnaörvény és holdsarló ragyog. A Holdszövők az éj csendjében szőnek mágiát — mély manakútjukból hosszabb és erősebb varázslatokra is telik.",
    passive:"Passzív — Holdfény-kút: +25% maximális mana és +8% varázslaterő minden varázslatra."}
 ];
 function guildDef(){ if(!G||!G.guild) return null; return GUILDS.find(g=>g.id===G.guild)||null; }
@@ -457,38 +457,38 @@ const QUESTS = {
     {title:"Égi jel", obj:"Beszélj Aldrikkal a Menedéktáborban.", type:"talk", npc:"aldrik"},
     {title:"A puszta fenyegetése", obj:"Győzz le 8 pusztai szörnyet.", type:"kills", need:8},
     {title:"A kovács kérése", obj:"Beszélj Alamahnnal, a Kováccsal.", type:"talk", npc:"alamahn"},
-    {title:"A Hírnök eljövetele", obj:"Győzd le Malakort a Rituális Tisztáson (északkelet).", type:"boss", boss:"malakor"}
+    {title:"A Hírnök eljövetele", obj:"Győzd le Malakort a Rituális Tisztáson, északkeleten.", type:"boss", boss:"malakor"}
   ],
   2:[
-    {title:"Út az Árnyéklápba", obj:"Beszélj Vaelennel, az Árnyékmágussal a láp táborában.", type:"talk", npc:"vaelen"},
+    {title:"Út az Árnyéklápba", obj:"Keresd fel Vaelent, az Árnyékmágust a lápi táborban.", type:"talk", npc:"vaelen"},
     {title:"Lidércek a ködben", obj:"Győzz le 12 lápi szörnyet.", type:"kills", need:12},
-    {title:"Elveszett ereklyék", obj:"Nyiss ki 3 ládát az Árnyéklápban.", type:"chests", need:3},
+    {title:"Elveszett ereklyék", obj:"Feszíts fel 3 ládát az Árnyéklápban.", type:"chests", need:3},
     {title:"A láp szíve", obj:"Győzz le 6 további szörnyet a láp mélyén.", type:"kills", need:6},
-    {title:"Vorgath ébredése", obj:"Győzd le Vorgathot, a Láp Rémét (a térkép közepe táján).", type:"boss", boss:"vorgath"}
+    {title:"Vorgath ébredése", obj:"Győzd le Vorgathot, a Láp Rémét a térkép közepe táján.", type:"boss", boss:"vorgath"}
   ],
   3:[
     {title:"A Bukott Főváros kapuja", obj:"Beszélj Aldrikkal az előretolt táborban.", type:"talk", npc:"aldrik3"},
     {title:"Az utcák megtisztítása", obj:"Győzz le 14 fővárosi szörnyet.", type:"kills", need:14},
     {title:"A kultusz papjai", obj:"Győzz le 8 további szörnyet, köztük papokat.", type:"kills", need:8},
-    {title:"Nyiss az kincstár felé", obj:"Nyiss ki 4 ládát a Bukott Fővárosban.", type:"chests", need:4},
-    {title:"A végső összecsapás", obj:"Győzd le Xar'Thult, a Dimenzió Urát (észak, a trónterem).", type:"boss", boss:"xarthul"}
+    {title:"Út a kincstár mélyére", obj:"Feszíts fel 4 ládát a Bukott Fővárosban.", type:"chests", need:4},
+    {title:"A végső összecsapás", obj:"Győzd le Xar'Thult, a Dimenzió Urát északon, a trónteremben.", type:"boss", boss:"xarthul"}
   ]
 };
 const NPC_DEFS = {
   aldrik:{name:"Aldrik", title:"nevelőapád, a tábor vezetője", icon:"🧙", lines:[
-    "Aldrik: Az égi jel, fiam… Azon az éjjelen jelent meg, amikor a rend kihalt. Te vagy az utolsó élő leszármazottjuk — négy kézzel születtél, ahogy a prófécia mondta.",
-    "Aldrik: Malakor, a Dimenzió Hírnöke már a pusztát járja. Erősödj, gyűjts felszerelést, és ha készen állsz, a Rituális Tisztáson vár rád északkeleten."]},
+    "Aldrik: Az égi jel, fiam… Azon az éjjelen gyúlt ki az égen, amikor a rend kihalt. Te vagy az utolsó élő leszármazottjuk. Négy kézzel születtél — ahogy a prófécia megírta.",
+    "Aldrik: Malakor, a Dimenzió Hírnöke már a pusztát járja, és nem egyedül. Erősödj, szerezz felszerelést — ha készen állsz, a Rituális Tisztáson vár, északkeleten."]},
   mira:{name:"Míra", title:"a bestiák őrzője", icon:"🦊", lines:[
-    "Míra: A céhed kezdő társa a játék eleje óta veled van — őt itt is fejlesztheted, és a Karakter panelen is. Ha elég erős leszel (10. szint), mellé, egy második társ-helyre is választhatsz egy hű állatot, a kezdő társad akkor is veled marad.",
-    "Míra: Mindkét társad veled fejlődik, és ha elesnek, 15 másodperc múlva visszatérnek. Vigyázz rájuk!"]},
-  alamahn:{name:"Alamahn", title:"a Kovács", icon:"⚒️", lines:[
-    "Alamahn: Üdv, négykezű! Hozz alapanyagot, és én ütöm, amíg énekel. Szétszedem a felesleges cuccot, feljavítom a kedvenceidet, rúnaköveket is csiszolok.",
-    "Alamahn: A rituális tisztás felé vezető úton elit szörnyek is járnak — azoktól esik a legjobb zsákmány."]},
+    "Míra: A céhed kezdő társa a játék eleje óta melletted van — itt is fejlesztheted, meg a Karakter panelen is. Ha elég erős leszel (10. szint), mellé, egy második társhelyre is választhatsz hű állatot. A kezdő társad akkor sem hagy el.",
+    "Míra: Mindkét társad veled fejlődik, és ha elesnek, 15 másodperc múlva visszatérnek. Vigyázz rájuk — ők is vigyáznak rád."]},
+  alamahn:{name:"Alamahn", title:"a kovács", icon:"⚒️", lines:[
+    "Alamahn: Üdv, négykezű! Hozd az alapanyagot, én meg addig ütöm a vasat, amíg énekelni nem kezd. A felesleges holmit szétszedem, a kedvenceidet feljavítom, rúnakövet is csiszolok.",
+    "Alamahn: A Rituális Tisztás felé elit szörnyek is járnak. Csúnya népség — de tőlük esik a legjobb zsákmány."]},
   vaelen:{name:"Vaelen", title:"az Árnyékmágus", icon:"🌑", lines:[
-    "Vaelen: Nem te vagy az utolsó, gyermek. Én is a rendből való vagyok — Vaelen, az Árnyékmágus. Évtizedekig rejtőztem a láp ködében.",
-    "Vaelen: Megtanítlak a Dimenzió-örvényre, ha eléred a 10. szintet. De tudd: az igazi ellenség nem Malakor és nem Vorgath. Ő a másik dimenzióból jön. Xar'Thul."]},
+    "Vaelen: Nem te vagy az utolsó, gyermek. Én is a rendből való vagyok: Vaelen, az Árnyékmágus. Évtizedekig bújtam a láp ködébe — a köd jó barát, ha az ember halottnak akar látszani.",
+    "Vaelen: Ha eléred a 10. szintet, megtanítalak a Dimenzió-örvényre. De tudd meg: az igazi ellenség nem Malakor, és nem is Vorgath. A másik dimenzióból jön. Xar'Thulnak hívják."]},
   aldrik3:{name:"Aldrik", title:"az előretolt táborban", icon:"🧙", lines:[
-    "Aldrik: A főváros elesett, de a szíve még dobog — Xar'Thul trónja alatt. Ha őt legyőzöd, a dimenziókapuk bezárulnak.",
+    "Aldrik: A főváros elesett, de a szíve még dobog — Xar'Thul trónja alatt. Ha ő meghal, a dimenziókapuk bezárulnak. Ha nem… nos, akkor úgysem lesz, aki elmesélje.",
     "Aldrik: Bármit is látsz a trónteremben, ne feledd: négy kezed van, és mindegyik a mi világunkért üt."]}
 };
 
@@ -589,7 +589,7 @@ function itemStatLine(it){
   return s;
 }
 function addItem(it){
-  if(G.inventory.length>=20){ toast("🎒 A táska megtelt! (20 hely) Adj el vagy szedj szét valamit Alamahnnal."); return false; }
+  if(G.inventory.length>=20){ toast("🎒 Tele a táskád! (20 hely) Adj el valamit, vagy szedd szét Alamahn műhelyében."); return false; }
   G.inventory.push(it); return true;
 }
 function sellPrice(it){ const m={common:6,magic:14,rare:30,epic:65,legend:150}[it.rarity]||6; return m+it.value; }
@@ -715,7 +715,7 @@ function spellUnlocked(sp){ return G.player.level>=sp.unlock && spellLevel(sp.id
 function castSpell(idx){
   const sp=SPELLS[idx]; if(!sp) return;
   const p=W.player;
-  if(!spellUnlocked(sp)){ toast("🔒 "+sp.name+" — feloldás: "+sp.unlock+". szint és képességpont a Karakter panelen."); return; }
+  if(!spellUnlocked(sp)){ toast("🔒 "+sp.name+" — "+sp.unlock+". szinttől tanulható, képességpontért, a Karakter panelen."); return; }
   const lv=spellLevel(sp.id);
   const cdKey=sp.id;
   if((W["cd_"+cdKey]||0)>W.time) return;
@@ -759,7 +759,7 @@ function chainLightning(from, dmg, lv){
     damageEnemy(best,remaining,"lightning");
     cur=best; remaining*=0.72;
   }
-  if(!hitSet.size) toast("⚡ Nincs célpont hatótávban.");
+  if(!hitSet.size) toast("⚡ Nincs célpont a hatótávban.");
 }
 function damageEnemy(e, dmg, el){
   if(e.hp<=0) return;
@@ -852,8 +852,8 @@ function hurtPlayer(dmg, src){
 function usePotion(){
   const p=W.player;
   if(p.dead) return;
-  if(G.player.potions<=0){ toast("🧪 Nincs italod! Alamahn árusít a táborban."); return; }
-  if(p.hp>=maxHp()){ toast("Az életerőd tele van."); return; }
+  if(G.player.potions<=0){ toast("🧪 Nincs italod! Alamahnál vehetsz a táborban."); return; }
+  if(p.hp>=maxHp()){ toast("Életerőd telve van — kár lenne az italra."); return; }
   G.player.potions--; p.hp=Math.min(maxHp(), p.hp+maxHp()*(G.guild==="life"?0.65:0.45));
   AudioSys.potion(); burstFx(p.x,p.y-10,"#7ae28a",12); updateHUD();
 }
@@ -1124,8 +1124,8 @@ function advanceQuest(){
   AudioSys.levelup();
   if(G.questIndex>=chain.length){
     // Chapter complete
-    if(G.chapter===1){ G.chaptersUnlocked=Math.max(G.chaptersUnlocked,2); toast("🏆 I. fejezet teljesítve! Az Árnyékláp feloldva — használd a Waypointot a táborban."); }
-    else if(G.chapter===2){ G.chaptersUnlocked=Math.max(G.chaptersUnlocked,3); toast("🏆 II. fejezet teljesítve! A Bukott Főváros feloldva — irány a Waypoint."); }
+    if(G.chapter===1){ G.chaptersUnlocked=Math.max(G.chaptersUnlocked,2); toast("🏆 I. fejezet teljesítve! Az Árnyékláp megnyílt előtted — a tábor Waypointján át jutsz oda."); }
+    else if(G.chapter===2){ G.chaptersUnlocked=Math.max(G.chaptersUnlocked,3); toast("🏆 II. fejezet teljesítve! A Bukott Főváros kapuja nyitva áll — irány a Waypoint."); }
     else if(G.chapter===3 && !G.gameCompleted){ G.gameCompleted=true; showEpilogue(); }
     G.questIndex=chain.length-1; // stay on last (repeatable boss step hidden by completion flags)
   } else {
@@ -1136,7 +1136,7 @@ function advanceQuest(){
   updateHUD(); saveGame();
 }
 function travelTo(chapterId){
-  if(chapterId>G.chaptersUnlocked){ toast("🔒 Ez a fejezet még nincs feloldva."); return; }
+  if(chapterId>G.chaptersUnlocked){ toast("🔒 Ez a vidék még zárva áll előtted."); return; }
   G.chapter=chapterId; G.questIndex=0; G.questProgress=0;
   G.chapterChangedFlag=true;
   G.player.x=600; G.player.y=CHAPTERS[chapterId-1].size-700;
@@ -1147,7 +1147,7 @@ function travelTo(chapterId){
 function nearestInteract(){
   const p=W.player; let best=null,bd=86,bLabel="";
   for(const n of W.world.npcs){ const d=Math.hypot(n.x-p.x,n.y-p.y); if(d<bd){bd=d;best={kind:"npc",obj:n};bLabel="💬 "+n.def.name; } }
-  for(const c of W.world.chests){ if(c.opened) continue; const d=Math.hypot(c.x-p.x,c.y-p.y); if(d<bd){bd=d;best={kind:"chest",obj:c};bLabel="🎁 Láda kinyitása"; } }
+  for(const c of W.world.chests){ if(c.opened) continue; const d=Math.hypot(c.x-p.x,c.y-p.y); if(d<bd){bd=d;best={kind:"chest",obj:c};bLabel="🎁 Láda felnyitása"; } }
   for(const cv of W.world.caves){ const d=Math.hypot(cv.x-p.x,cv.y-p.y); if(d<bd){bd=d;best={kind:"cave",obj:cv};bLabel="🕳️ "+cv.name+" — belépés"; } }
   for(const wp of W.world.waypoints){ const d=Math.hypot(wp.x-p.x,wp.y-p.y); if(d<bd){bd=d;best={kind:"waypoint",obj:wp};bLabel="🌀 Waypoint — utazás"; } }
   if(W.world.rift){ const d=Math.hypot(W.world.rift.x-p.x,W.world.rift.y-p.y); if(d<bd){bd=d;best={kind:"rift",obj:W.world.rift};bLabel="🌌 Dimenzió-hasadék — belépés"; } }
@@ -1176,7 +1176,7 @@ function openChest(c){
 function enterCave(cave){
   // Caves: a guarded pocket — teleport hero to a cave pocket at map corner with guards + loot chests
   const w=W.world;
-  toast("🕳️ Beléptél: "+cave.name+". Őrzők és zsákmány vár odabent — a kijárat ugyanitt van.");
+  toast("🕳️ Beléptél: "+cave.name+". Odabent őrzők és zsákmány vár — a kijárat ugyanitt nyílik.");
   const cx=clamp(cave.x+300,200,w.size-200), cy=clamp(cave.y+260,200,w.size-200);
   W.caveReturn={x:cave.x,y:cave.y+50};
   W.player.x=cx; W.player.y=cy;
@@ -1188,7 +1188,7 @@ function enterRift(){
   // Endless Dimension Rifts: waves of scaled enemies, reward per rift closed
   const w=W.world, p=W.player;
   const n=5+Math.min(10,G.riftsClosed);
-  toast("🌌 Dimenzió-hasadék! Hullám érkezik: "+n+" szörny. Zárd be a hasadékot!");
+  toast("🌌 Dimenzió-hasadék! "+n+" szörny özönlik át rajta. Zárd be, amíg lehet!");
   AudioSys.boss();
   for(let i=0;i<n;i++){ const a=(i/n)*6.28; const e=makeEnemy(choice(CHAPTERS[G.chapter-1].enemyPool), p.x+Math.cos(a)*220, p.y+Math.sin(a)*220, null, i===0, G.player.level+G.riftsClosed); e.aggro=true; e.riftMob=true; W.enemies.push(e); }
   W.riftActive=n;
@@ -2162,7 +2162,7 @@ function updateHUD(){
   const q=currentQuest();
   if(G.gameCompleted && G.chapter===3 && G.questIndex>=QUESTS[3].length-1){
     $("qTitle").textContent="Szabad vadászat";
-    $("qObj").textContent="A Főváros felszabadult. Zárj be Dimenzió-hasadékokat a tábor melletti portálnál! Bezárt hasadékok: "+G.riftsClosed+".";
+    $("qObj").textContent="A Főváros felszabadult. Zárd be a Dimenzió-hasadékokat a tábor melletti portálnál! Bezárt hasadékok: "+G.riftsClosed+".";
   } else if(q){
     $("qTitle").textContent=q.title;
     $("qObj").textContent=q.obj+((q.need&&q.type!=="talk")?" ("+Math.min(G.questProgress,q.need)+"/"+q.need+")":"");
@@ -2180,7 +2180,7 @@ function panelHead(title,sub){ return "<button class='x' onclick='closePanel()'>
 // --- Character panel: stats, attribute points, spell learning/upgrades ---
 function openCharacter(){
   const p=G.player, b=equipBonus();
-  const statRow=(key,label,base)=>"<tr><td>"+label+"</td><td>"+(p.stats[key]+(b[key]||0))+(b[key]?" <span class='small'>(alap "+p.stats[key]+" + "+b[key]+" felszerelés)</span>":"")+"</td><td>"+(p.attrPoints>0?"<button class='plusbtn' onclick='spendAttr(\""+key+"\")'>+</button>":"")+"</td></tr>";
+  const statRow=(key,label,base)=>"<tr><td>"+label+"</td><td>"+(p.stats[key]+(b[key]||0))+(b[key]?" <span class='small'>(alap "+p.stats[key]+", felszerelés +"+b[key]+")</span>":"")+"</td><td>"+(p.attrPoints>0?"<button class='plusbtn' onclick='spendAttr(\""+key+"\")'>+</button>":"")+"</td></tr>";
   let spellRows="";
   for(const sp of SPELLS){
     const lv=spellLevel(sp.id), canLearn=p.level>=sp.unlock;
@@ -2193,7 +2193,7 @@ function openCharacter(){
     "<div class='grid2'><div><h3>Tulajdonságok</h3>"+
     "<p>Elosztható tulajdonságpont: <b style='color:#ffd34d'>"+p.attrPoints+"</b> (szintlépéskor +3)</p>"+
     "<table class='stats'>"+statRow("str","Erő")+statRow("int","Intelligencia")+statRow("vit","Életerő")+statRow("dex","Ügyesség")+
-    "<tr><td>Életerő</td><td colspan='2'>"+Math.ceil(W.player.hp)+" / "+maxHp()+"</td></tr>"+
+    "<tr><td>Életpontok</td><td colspan='2'>"+Math.ceil(W.player.hp)+" / "+maxHp()+"</td></tr>"+
     "<tr><td>Mana</td><td colspan='2'>"+Math.floor(W.player.mp)+" / "+maxMp()+"</td></tr>"+
     "<tr><td>Alapsebzés</td><td colspan='2'>"+Math.round(baseDamage())+"</td></tr>"+
     "<tr><td>Páncél</td><td colspan='2'>"+Math.round(armorVal())+"</td></tr>"+
@@ -2206,7 +2206,7 @@ function openCharacter(){
     comboHelp());
 }
 function comboHelp(){
-  return "<h3>Elemi kombók</h3><p>❄️ Fagy + 🔥 Tűz = 💨 <b>Gőzrobbanás</b> · ❄️ Fagy + ⚡ Villám = 🧊 <b>Szilánk-sokk</b> · 🔥 Tűz + ⚡ Villám = 🔮 <b>Plazmakisülés</b>. Előbb jelöld meg a célpontot az egyik elemmel, majd üsd a másikkal — a kombó bónusz sebzést ad.</p>";
+  return "<h3>Elemi kombók</h3><p>❄️ Fagy + 🔥 Tűz = 💨 <b>Gőzrobbanás</b> · ❄️ Fagy + ⚡ Villám = 🧊 <b>Szilánk-sokk</b> · 🔥 Tűz + ⚡ Villám = 🔮 <b>Plazmakisülés</b>. Előbb itasd át a célpontot az egyik elemmel, aztán sújts rá a másikkal — a kombó bónusz sebzést ad.</p>";
 }
 
 function guildHtml(){
@@ -2227,17 +2227,17 @@ function companionsHtml(mode){
   const def=starterDef(), st=G.starter||{level:1,upgradeAtk:0,upgradeHp:0,upgradeSpd:0};
   let h="<h3>"+def.icon+" Társak</h3>";
   // Guild starter companion — always with the hero, in its own slot
-  h+="<div class='shopitem'><div style='font-size:26px'>"+def.icon+"</div><div class='grow'><b>"+esc(def.name)+"</b> — céhed kezdő társa (külön társ-hely)<br>"+
+  h+="<div class='shopitem'><div style='font-size:26px'>"+def.icon+"</div><div class='grow'><b>"+esc(def.name)+"</b> — céhed kezdő társa (külön társhely)<br>"+
     "<span class='small'>"+(st.level||1)+". szint · Támadás: "+starterDamage()+" · Élet: "+starterMaxHp()+" · Fejlesztések — támadás: "+(st.upgradeAtk||0)+", élet: "+(st.upgradeHp||0)+", sebesség: "+(st.upgradeSpd||0)+"<br>"+
     esc(def.auraDesc)+" "+esc(def.abilityDesc)+" Követ barlangokba is; ha elesik, 15 mp múlva visszatér.</span></div></div>"+
     companionUpgradeBtns("starter",mode);
   // Level-10 pet — separate slot, the starter companion stays either way
   if(G.pet){ const cur=PET_TYPES.find(p=>p.id===G.pet.type);
-    h+="<div class='shopitem'><div style='font-size:26px'>"+cur.icon+"</div><div class='grow'><b>"+cur.name+"</b> — Mírától vett társad (második társ-hely)<br>"+
+    h+="<div class='shopitem'><div style='font-size:26px'>"+cur.icon+"</div><div class='grow'><b>"+cur.name+"</b> — Mírától vett társad (második társhely)<br>"+
       "<span class='small'>"+G.pet.level+". szint · Támadás: "+petDamage()+" · Fejlesztések — támadás: "+(G.pet.upgradeAtk||0)+", élet: "+(G.pet.upgradeHp||0)+", sebesség: "+(G.pet.upgradeSpd||0)+(G.pet.awakened?" · ✨ FELÉBRESZTVE":"")+"</span></div></div>"+
       companionUpgradeBtns("pet",mode);
   } else {
-    h+="<p class='small'>Második társ-hely: 10. szinttől Míránál vehetsz magad mellé Parázsfarkast, Rúnabaglyot vagy Kőgólemet — "+esc(def.shortName)+" akkor is veled marad, külön helyen.</p>";
+    h+="<p class='small'>Második társhely: 10. szinttől Míránál vehetsz magad mellé Parázsfarkast, Rúnabaglyot vagy Kőgólemet — "+esc(def.shortName)+" akkor is veled marad, külön helyen.</p>";
   }
   return h;
 }
@@ -2264,7 +2264,7 @@ function spendAttr(key){ if(G.player.attrPoints<=0) return; G.player.attrPoints-
   AudioSys.coin(); openCharacter(); updateHUD(); saveGame(); }
 function learnSpell(id){
   const sp=SPELLS.find(s=>s.id===id), lv=spellLevel(id);
-  if(G.player.level<sp.unlock){ toast("Még nem érheted el ezt a szintet."); return; }
+  if(G.player.level<sp.unlock){ toast("Ezt a varázslatot még nem tanulhatod meg."); return; }
   if(lv>=5) return;
   if(G.player.skillPoints<=0){ toast("Nincs képességpontod — lépj szintet!"); return; }
   G.player.skillPoints--; G.spells[id]=lv+1; AudioSys.levelup();
@@ -2304,7 +2304,7 @@ function openInventory(){
       "<button class='btn ghost' onclick='sellItem(\""+sel.id+"\")'>Eladás ("+sellPrice(sel)+" 🪙)</button>"+
       "<button class='btn ghost' onclick='salvageItem(\""+sel.id+"\")'>Szétszedés (🔩 anyag)</button></div>";
   }
-  openPanel(panelHead("Táska és felszerelés","20 hely · kattints egy tárgyra a részletekért és az összehasonlításért")+
+  openPanel(panelHead("Táska és felszerelés","20 hely · válassz egy tárgyat a részletekért és az összehasonlításért")+
     "<h3>Viselt felszerelés</h3><div class='eqrow'>"+eqHtml+"</div>"+
     "<h3>Táska ("+G.inventory.length+"/20)</h3><div class='invgrid'>"+grid+"</div>"+detail);
 }
@@ -2320,7 +2320,7 @@ function equipItem(id){
 }
 function unequip(slot){
   const it=G.equipment[slot]; if(!it) return;
-  if(G.inventory.length>=20){ toast("A táska tele van!"); return; }
+  if(G.inventory.length>=20){ toast("Tele a táska!"); return; }
   G.equipment[slot]=null; G.inventory.push(it); openInventory(); updateHUD(); saveGame();
 }
 function sellItem(id){
@@ -2337,9 +2337,9 @@ function salvageItem(id){
 }
 // --- Map panel ---
 function openMap(){
-  openPanel(panelHead("Térkép","A felfedezett területek látszanak (Fog of War). A Waypointoknál utazhatsz a feloldott fejezetek között.")+
+  openPanel(panelHead("Térkép","Csak a bejárt vidék látszik — a többit köd fedi. A Waypointoknál utazhatsz a feloldott fejezetek között.")+
     "<canvas id='bigmap' width='600' height='600' style='width:100%;border:1px solid var(--bronze-dim);border-radius:8px;background:#0a0812'></canvas>"+
-    "<p>🪙 arany láda · 💗 NPC · 🔷 Waypoint · 💀 boss-aréna · fehér pont: te</p>"+
+    "<p>🪙 kincsesláda · 💗 NPC · 🔷 Waypoint · 💀 a boss arénája · fehér pont: te</p>"+
     "<div class='btnrow'>"+CHAPTERS.map(c=>"<button class='btn "+(c.id===G.chapter?"":"ghost")+"' "+(c.id>G.chaptersUnlocked?"disabled":"")+" onclick='closePanel();travelTo("+c.id+")'>"+c.roman+": "+c.name+(c.id>G.chaptersUnlocked?" 🔒":"")+"</button>").join("")+"</div>");
   const bm=$("bigmap"), m=bm.getContext("2d"), world=W.world, S=600, scale=S/world.size;
   const key="c"+G.chapter, ex=G.explored[key]||{}, cell=200, cells=Math.ceil(world.size/cell), cs=S/cells;
@@ -2371,18 +2371,18 @@ function petShopHtml(){
   ensureStarterCompanion();
   const def=starterDef(), st=G.starter||{level:1,upgradeAtk:0,upgradeHp:0,upgradeSpd:0};
   let h="<h3>"+def.icon+" "+esc(def.name)+" — céhed kezdő társa</h3>"+
-    "<p>"+esc(def.shortName)+" a játék eleje óta veled van, külön társ-helyen — akkor is marad, ha később másik állatot veszel. "+
+    "<p>"+esc(def.shortName)+" a játék eleje óta melletted van, külön társhelyen — akkor sem hagy el, ha később másik állatot veszel. "+
     "Szint: "+(st.level||1)+" · támadás-fejlesztés: "+(st.upgradeAtk||0)+" · élet: "+(st.upgradeHp||0)+" · sebesség: "+(st.upgradeSpd||0)+"</p>"+
     companionUpgradeBtns("starter","mira")+
     "<p class='small'>"+esc(def.desc)+" "+esc(def.auraDesc)+" "+esc(def.abilityDesc)+" Követ barlangokba is, és ha elesik, 15 mp múlva visszatér.</p>";
-  if(G.player.level<10){ h+="<h3>🐾 További társak</h3><p>Míra további társakat 10. szinttől ad melléd — "+esc(def.shortName)+" mellé, egy második társ-helyre. Jelenlegi szinted: "+G.player.level+".</p>"; return h; }
+  if(G.player.level<10){ h+="<h3>🐾 További társak</h3><p>Míra 10. szinttől ad melléd további társat — "+esc(def.shortName)+" mellé, egy második társhelyre. Jelenlegi szinted: "+G.player.level+".</p>"; return h; }
   h+="<h3>🐾 Válassz második társat</h3>";
   if(G.pet){ const cur=PET_TYPES.find(p=>p.id===G.pet.type);
     h+="<p>Második társad: <b>"+cur.icon+" "+cur.name+"</b> · "+G.pet.level+". szint · támadás-fejlesztés: "+(G.pet.upgradeAtk||0)+" · élet: "+(G.pet.upgradeHp||0)+" · sebesség: "+(G.pet.upgradeSpd||0)+
       (G.pet.awakened?" · ✨ <b>FELÉBRESZTVE</b>":"")+"</p>"+
       companionUpgradeBtns("pet","mira")+
-      (!G.pet.awakened? "<div class='btnrow'><button class='btn' onclick='petAwaken()'>✨ Awakening — második társ (1500 🪙 + 5 rúnakő)</button></div>":"")+
-      "<p class='small'>A második társ passzív aurát ad, 10–16 mp-enként aktív képességet használ, és ha elesik, 15 mp múlva visszatér. "+esc(def.shortName)+" és a második társad egyszerre vannak melletted, külön-külön fejleszthetők.</p>";
+      (!G.pet.awakened? "<div class='btnrow'><button class='btn' onclick='petAwaken()'>✨ Felébresztés (1500 🪙 + 5 rúnakő)</button></div>":"")+
+      "<p class='small'>A második társad passzív aurát ad, 10–16 mp-enként aktív képességet használ, és ha elesik, 15 mp múlva visszatér. "+esc(def.shortName)+" és ő egyszerre vannak melletted, külön-külön fejleszthetők.</p>";
   }
   for(const t of PET_TYPES){
     const owned=G.pet&&G.pet.type===t.id;
@@ -2396,7 +2396,7 @@ function buyPet(id){
   if(G.player.gold<t.price){ toast("Nincs elég aranyad ("+t.price+" 🪙 kell)."); return; }
   G.player.gold-=t.price;
   G.pet={type:id, level:Math.max(1,G.player.level-2), xp:0, awakened:false, upgradeAtk:0, upgradeHp:0, upgradeSpd:0};
-  spawnPet(); toast("🐾 Új második társad: "+t.name+"! "+starterDef().shortName+" is veled marad, külön társ-helyen."); AudioSys.levelup();
+  spawnPet(); toast("🐾 Új második társad: "+t.name+"! "+starterDef().shortName+" is melletted marad, külön társhelyen."); AudioSys.levelup();
   openNpc(W.world.npcs.find(n=>n.id==="mira")); updateHUD(); saveGame();
 }
 function petUpgrade(kind){
@@ -2408,15 +2408,15 @@ function petUpgrade(kind){
   toast("🐾 Társ fejlesztve!"); openNpc(W.world.npcs.find(n=>n.id==="mira")); updateHUD(); saveGame();
 }
 function petAwaken(){
-  if(G.player.gold<1500||G.player.runestones<5){ toast("Az Awakeninghez 1500 arany és 5 rúnakő kell."); return; }
+  if(G.player.gold<1500||G.player.runestones<5){ toast("A felébresztéshez 1500 arany és 5 rúnakő kell."); return; }
   G.player.gold-=1500; G.player.runestones-=5; G.pet.awakened=true;
   toast("✨ "+W.pet.def.name+" FELÉBREDT! +50% sebzés, gyorsabb képesség."); AudioSys.levelup();
   openNpc(W.world.npcs.find(n=>n.id==="mira")); saveGame();
 }
 function smithHtml(){
   let h="<h3>⚒️ Alamahn műhelye</h3><p>Arany: 🪙 "+G.player.gold+" · Alapanyag: 🔩 "+G.player.materials+" · Rúnakő: 🔷 "+G.player.runestones+"</p>";
-  h+="<div class='shopitem'><div class='grow'><b>🧪 Életital</b><br><span class='small'>Használatkor +45% életet tölt vissza (Q gomb).</span></div><span class='pr'>40 🪙</span><button class='btn' onclick='buyPotion()'>Vétel</button></div>";
-  h+="<h3>Felszerelés feljavítása (+1 – +5)</h3><p class='small'>Minden szint +3 alaptulajdonság. Költség: szint × 3 alapanyag és szint × 80 arany.</p>";
+  h+="<div class='shopitem'><div class='grow'><b>🧪 Életital</b><br><span class='small'>Használatkor életerőd 45%-át tölti vissza (Q gomb).</span></div><span class='pr'>40 🪙</span><button class='btn' onclick='buyPotion()'>Vétel</button></div>";
+  h+="<h3>Felszerelés feljavítása (+1 – +5)</h3><p class='small'>Minden szint +3-at ad az alaptulajdonsághoz. Ára: szint × 3 alapanyag és szint × 80 arany.</p>";
   const all=[];
   for(const s in G.equipment) if(G.equipment[s]) all.push({it:G.equipment[s],where:"viselt"});
   for(const it of G.inventory) all.push({it,where:"táska"});
@@ -2424,7 +2424,7 @@ function smithHtml(){
   for(const e of all){ const it=e.it, costM=(it.upgrade+1)*3, costG=(it.upgrade+1)*80;
     h+="<div class='shopitem'><div class='grow'><b class='r-"+it.rarity+"'>"+it.icon+" "+esc(it.name)+"</b> <span class='small'>("+e.where+")</span><br><span class='small'>"+itemStatLine(it)+"</span></div>"+
       (it.upgrade>=5? "<span class='pr'>+5 MAX</span>" : "<button class='btn' onclick='upgradeItem(\""+it.id+"\")'>→ +"+(it.upgrade+1)+" ("+costM+"🔩 "+costG+"🪙)</button>")+"</div>"; }
-  h+="<h3>Rúnakő csiszolás</h3><p class='small'>3 alapanyagból 1 rúnakő készül (Awakeninghez és legendás fejlesztésekhez kell).</p><div class='btnrow'><button class='btn' onclick='craftRune()'>🔷 Rúnakő készítése (3 🔩)</button></div>";
+  h+="<h3>Rúnakő csiszolás</h3><p class='small'>3 alapanyagból 1 rúnakő készül (a felébresztéshez és a legendás fejlesztésekhez kell).</p><div class='btnrow'><button class='btn' onclick='craftRune()'>🔷 Rúnakő készítése (3 🔩)</button></div>";
   return h;
 }
 function buyPotion(){ if(G.player.gold<40){ toast("Nincs elég aranyad."); return; } G.player.gold-=40; G.player.potions++; AudioSys.coin(); openNpc(W.world.npcs.find(n=>n.id==="alamahn")); updateHUD(); saveGame(); }
@@ -2433,7 +2433,7 @@ function upgradeItem(id){
   if(!it) it=G.inventory.find(i=>i.id===id);
   if(!it||it.upgrade>=5) return;
   const costM=(it.upgrade+1)*3, costG=(it.upgrade+1)*80;
-  if(G.player.materials<costM||G.player.gold<costG){ toast("Kell: "+costM+" alapanyag és "+costG+" arany."); return; }
+  if(G.player.materials<costM||G.player.gold<costG){ toast("Ehhez "+costM+" alapanyag és "+costG+" arany kell."); return; }
   G.player.materials-=costM; G.player.gold-=costG; it.upgrade++;
   toast("⚒️ "+it.name+" → +"+it.upgrade); AudioSys.chest();
   openNpc(W.world.npcs.find(n=>n.id==="alamahn")); updateHUD(); saveGame();
@@ -2441,7 +2441,7 @@ function upgradeItem(id){
 function craftRune(){ if(G.player.materials<3){ toast("3 alapanyag kell egy rúnakőhöz."); return; } G.player.materials-=3; G.player.runestones++;
   toast("🔷 Rúnakő kész! ("+G.player.runestones+" db)"); openNpc(W.world.npcs.find(n=>n.id==="alamahn")); updateHUD(); saveGame(); }
 function openWaypoint(){
-  openPanel(panelHead("🌀 Waypoint","Utazz a feloldott fejezetek táboraiba. A haladásod mindenhol megmarad.")+
+  openPanel(panelHead("🌀 Waypoint","Utazz a feloldott fejezetek táborai között. A haladásod mindenütt megmarad.")+
     CHAPTERS.map(c=>"<div class='shopitem'><div class='grow'><b>"+c.roman+": "+c.name+"</b><br><span class='small'>Világméret: "+c.size+"×"+c.size+"</span></div>"+
       (c.id===G.chapter? "<span class='pr'>Itt vagy</span>" : c.id<=G.chaptersUnlocked? "<button class='btn' onclick='closePanel();travelTo("+c.id+")'>Utazás</button>" : "<span class='pr'>🔒 Zárolt</span>")+"</div>").join("")+
     "<div class='btnrow'><button class='btn ghost' onclick='closePanel()'>Bezárás</button></div>");
@@ -2450,11 +2450,11 @@ function openWaypoint(){
 // Respec (two-step, in-page confirm — replaces the earlier stub approach)
 function openRespec(){
   openPanel(panelHead("🔄 Újraosztás (respec)")+
-    "<p>Minden elköltött tulajdonságpontodat visszakapod, az alaptulajdonságok visszaállnak (Erő 5 · Intelligencia 10 · Életerő 10 · Ügyesség 5). Ára: <b>200 arany</b>. Jelenlegi aranyad: "+G.player.gold+" 🪙</p>"+
+    "<p>Minden elköltött tulajdonságpontodat visszakapod, az alaptulajdonságok visszaállnak az alapra (Erő 5 · Intelligencia 10 · Életerő 10 · Ügyesség 5). Ára: <b>200 arany</b>. Jelenlegi aranyad: "+G.player.gold+" 🪙</p>"+
     "<div class='btnrow'><button class='btn' onclick='doRespec()'>Igen, újraosztom (200 🪙)</button><button class='btn ghost' onclick='openCharacter()'>Mégse</button></div>");
 }
 function doRespec(){
-  if(G.player.gold<200){ toast("A újraosztáshoz 200 arany kell."); openCharacter(); return; }
+  if(G.player.gold<200){ toast("Az újraosztáshoz 200 arany kell."); openCharacter(); return; }
   G.player.gold-=200;
   const spent=(G.player.stats.str-5)+(G.player.stats.int-10)+(G.player.stats.vit-10)+(G.player.stats.dex-5);
   G.player.stats={str:5,int:10,vit:10,dex:5}; G.player.attrPoints+=Math.max(0,spent);
@@ -2466,14 +2466,14 @@ function doRespec(){
 function openPause(){
   gameState="paused";
   const s=G.settings;
-  openPanel(panelHead("Szünet","A játék automatikusan ment a böngésződbe (localStorage).")+
+  openPanel(panelHead("Szünet","A játék magától ment a böngésződbe (localStorage).")+
     "<h3>Beállítások</h3>"+
     "<label class='ck'>Grafikai minőség: <select id='setQuality' style='width:auto;flex:1'><option value='low'>Alacsony</option><option value='medium'>Közepes</option><option value='high'>Magas</option></select></label>"+
     "<label class='ck'><input type='checkbox' id='setHaptics' "+(s.haptics?"checked":"")+"> Rezgés érintéskor (haptika)</label>"+
     "<label class='ck'><input type='checkbox' id='setMuted' "+(s.muted?"checked":"")+"> Hang némítása</label>"+
-    "<label class='ck'><input type='checkbox' id='setTorment' "+(G.torment?"checked":"")+"> ☠️ Kín (Torment) nehézség — erősebb szörnyek, jobb zsákmány-élmény</label>"+
+    "<label class='ck'><input type='checkbox' id='setTorment' "+(G.torment?"checked":"")+"> ☠️ Kín (Torment) nehézség — erősebb szörnyek, gazdagabb zsákmány</label>"+
     "<div class='btnrow'><button class='btn' onclick='applySettings()'>Beállítások mentése</button></div>"+
-    "<h3>Mentés átvitele</h3><p>A mentésed kód formájában exportálható, és másik eszközön (pl. telefonon) importálható.</p>"+
+    "<h3>Mentés átvitele</h3><p>Mentésedet kódként exportálhatod, és másik eszközön — például a telefonodon — importálhatod.</p>"+
     "<textarea id='saveCode' placeholder='Ide kerül az exportált mentéskód, vagy ide illeszd be az importálandó kódot…'></textarea>"+
     "<div class='btnrow'><button class='btn' onclick='exportSave()'>📤 Mentés exportálása</button><button class='btn ghost' onclick='importSave()'>📥 Mentés importálása</button></div>"+
     "<h3>Fejlesztői (debug) gombok</h3>"+
@@ -2494,7 +2494,7 @@ function applySettings(){
   G.settings.haptics=$("setHaptics").checked;
   G.settings.muted=$("setMuted").checked; AudioSys.muted=G.settings.muted;
   const t=$("setTorment").checked;
-  if(t!==G.torment){ G.torment=t; toast(t?"☠️ Kín nehézség BE — a szörnyek megerősödtek.":"Kín nehézség KI."); spawnEnemiesFromCamps(); }
+  if(t!==G.torment){ G.torment=t; toast(t?"☠️ Kín nehézség bekapcsolva — a szörnyek megerősödtek.":"Kín nehézség kikapcsolva."); spawnEnemiesFromCamps(); }
   saveGame(); toast("⚙️ Beállítások mentve."); openPause();
 }
 function exportSave(){
@@ -2512,11 +2512,11 @@ function importSave(){
     G=migrateSave(obj); saveGame();
     closePanel(); startChapter(false);
     toast("📥 Mentés importálva! Jó játékot, "+G.player.level+". szintű varázsló.");
-    if(!G.guild){ pendingPrologue=false; openGuildChooser(); toast("⚜️ Válassz céhet — a kezdő társad automatikusan a céhed társa lesz!"); } else ensureStarterCompanion();
+    if(!G.guild){ pendingPrologue=false; openGuildChooser(); toast("⚜️ Válassz céhet — kezdő társad a céhed társa lesz!"); } else ensureStarterCompanion();
   }catch(e){ toast("⚠️ Érvénytelen mentéskód."); }
 }
 function wipeSave(){
-  openPanel(panelHead("Mentés törlése")+"<p class='warn'>Biztosan törlöd a mentést? A hős, a felszerelés és a haladás végleg elvész ezen az eszközön.</p>"+
+  openPanel(panelHead("Mentés törlése")+"<p class='warn'>Biztosan törlöd a mentést? A hősöd, a felszerelésed és minden haladásod végleg elvész ezen az eszközön.</p>"+
     "<div class='btnrow'><button class='btn danger' onclick='doWipe()'>Igen, törlöm</button><button class='btn ghost' onclick='openPause()'>Mégse</button></div>");
 }
 function doWipe(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} location.reload(); }
@@ -2535,7 +2535,7 @@ function dbgTeleportBoss(){
 // --- Death & epilogue ---
 function showDeath(){
   openPanel(panelHead("☠️ Elestél")+
-    "<p>A négy kéz lehanyatlik… de a rend örököse nem adja fel ilyen könnyen. A Menedéktáborban ébredsz, teljes élettel. (Az aranyad és a tárgyaid megmaradnak.)</p>"+
+    "<p>Négy kezed lehanyatlik… de a rend örököse nem adja fel ilyen könnyen. A Menedéktáborban térsz magadhoz, teljes élettel. Aranyad és tárgyaid megmaradnak.</p>"+
     "<div class='btnrow'><button class='btn' onclick='respawn()'>🌅 Újraéledés a táborban</button></div>");
 }
 function respawn(){
@@ -2549,10 +2549,10 @@ function respawn(){
 function showEpilogue(){
   gameState="epilogue";
   const cards=[
-    {t:"I. A kapuk bezárulnak", b:"Xar'Thul bukásával a dimenziókapuk egymás után záródnak be. A Bukott Főváros utcáin először csend van — igazi csend, évtizedek óta először."},
-    {t:"II. A rend újjászületik", b:"Vaelen kilép az árnyékból, Aldrik pedig leteszi a tábor kulcsait. A varázslórendnek újra van örököse — és most már tanítója is."},
-    {t:"III. A másik túlélő", b:"A trónterem romjai között egy második, négykezű kéznyomra bukkansz a porban. Friss. Valaki más is túlélte a rend pusztulását…"},
-    {t:"IV. A hasadékok kora", b:"A világ sebeiből Dimenzió-hasadékok nyílnak újra és újra. Aki bezárja őket, az őrzi a világot. A tábor mellett már nyílik is az első — végtelen kihívás vár. (Végtelen mód és Kín nehézség feloldva!)"}
+    {t:"I. A kapuk bezárulnak", b:"Xar'Thul bukásával a dimenziókapuk egymás után zárulnak. A Bukott Főváros utcáin csend lesz — igazi csend, amilyet évtizedek óta nem hallott senki."},
+    {t:"II. A rend újjászületik", b:"Vaelen kilép az árnyékból, Aldrik pedig leteszi a tábor kulcsait. A rendnek újra van örököse — és immár tanítója is."},
+    {t:"III. A másik túlélő", b:"A trónterem romjai között egy második, négykezű kéznyomra bukkansz a porban. Friss még. Valaki más is túlélte a rend pusztulását…"},
+    {t:"IV. A hasadékok kora", b:"A világ sebeiből hasadékok nyílnak újra meg újra. Aki bezárja őket, az őrzi a világot. A tábor mellett már nyílik is az első — rád vár. (Végtelen mód és Kín nehézség feloldva!)"}
   ];
   openPanel(panelHead("📜 Epilógus — A Négy Kéz története")+
     cards.map(c=>"<div class='epicard'><h3>"+c.t+"</h3><p>"+c.b+"</p></div>").join("")+
@@ -2769,7 +2769,7 @@ function openGuildChooser(){
     "<p>"+esc(g.desc)+"</p><p class='small'>"+esc(g.passive)+"</p>"+
     "<div class='btnrow'><button class='btn' onclick='chooseGuild(\""+g.id+"\")'>⚜️ Csatlakozom: "+esc(g.name)+"</button></div></div>";
   }).join("");
-  openPanel("<h2>⚜️ Válassz céhet!</h2><div class='sub'>Minden céhnek saját hősdizájnja, köpenye, varázslatszíne és kezdő társa van. A társ a játék elejétől veled tart, veled szintet lép és fejleszthető — és akkor is marad, ha 10. szinten Mírától második társat veszel mellé. A választásod végleges.</div>"+cards);
+  openPanel("<h2>⚜️ Válassz céhet!</h2><div class='sub'>Minden céh saját hőst ad: más köpenyt, más varázslatszínt, más kezdő társat. A társad az első perctől veled tart, veled lép szintet, és fejlesztheted — akkor sem hagy el, ha 10. szinten Mírától második társat veszel mellé. A választásod végleges.</div>"+cards);
   document.querySelectorAll(".guild-portrait").forEach(cv=>paintGuildPortrait(cv, cv.getAttribute("data-guild")));
 }
 
@@ -2787,10 +2787,10 @@ function chooseGuild(id){
 function showPrologue(){
   const comp=starterDef(), g=guildDef();
   openPanel(panelHead("🌅 Prológus — Égi jel")+
-    "<div class='dialogue'>Azon az éjjelen, amikor a varázslórend kihalt, égi jel ragyogott fel a Kies Puszta felett. A rend utolsó élő leszármazottja négy kézzel született — te vagy az.</div>"+
-    "<div class='dialogue' style='margin-top:8px'>A jel éjszakáján <b>"+esc(comp.name)+"</b> is melléd szegődött, és azóta sem tágít. "+esc(comp.desc)+" "+esc(comp.auraDesc)+" "+esc(comp.abilityDesc)+" Ha elesik, 15 másodperc múlva visszatér. Fejleszteni Míránál és a Karakter panelen tudod.</div>"+
+    "<div class='dialogue'>Azon az éjjelen, amikor a varázslórend kihalt, égi jel gyúlt a Kies Puszta felett. A rend utolsó élő leszármazottja négy kézzel jött a világra — te vagy az.</div>"+
+    "<div class='dialogue' style='margin-top:8px'>A jel éjszakáján <b>"+esc(comp.name)+"</b> is melléd szegődött, és azóta sem tágít mellőled. "+esc(comp.desc)+" "+esc(comp.auraDesc)+" "+esc(comp.abilityDesc)+" Ha elesik, 15 másodperc múlva visszatér. Fejleszteni Míránál és a Karakter panelen tudod.</div>"+
     (g? "<div class='dialogue' style='margin-top:8px'>Céhed: <b>"+g.icon+" "+esc(g.name)+"</b> — "+esc(g.trait)+". "+esc(g.passive)+"</div>" : "")+
-    "<div class='dialogue' style='margin-top:8px'>A Menedéktáborban Aldrik, a nevelőapád vár. Beszélj vele — és vigyázz: Malakor, a Dimenzió Hírnöke már a pusztát járja.</div>"+
+    "<div class='dialogue' style='margin-top:8px'>A Menedéktáborban Aldrik, a nevelőapád vár rád. Beszélj vele — és vigyázz magadra: Malakor, a Dimenzió Hírnöke már a pusztát járja.</div>"+
     "<div class='btnrow'><button class='btn' onclick='closePanel()'>"+comp.icon+" Indulás "+esc(comp.shortName)+" társaságában!</button><button class='btn ghost' onclick='closePanel()'>Prológus kihagyása</button></div>");
   toast(comp.icon+" "+comp.name+" csatlakozott hozzád!");
 }
@@ -2806,7 +2806,7 @@ function renderStart(){
   }
 }
 function newGame(confirmWipe){
-  if(confirmWipe){ openPanel(panelHead("Új játék")+"<p class='warn'>A jelenlegi mentésed törlődik. Biztosan új játékot kezdesz?</p><div class='btnrow'><button class='btn danger' onclick='doNewGame()'>Igen, új játék</button><button class='btn ghost' onclick='closePanel()'>Mégse</button></div>"); return; }
+  if(confirmWipe){ openPanel(panelHead("Új játék")+"<p class='warn'>Ha új játékot kezdesz, a jelenlegi mentésed törlődik. Biztosan ezt akarod?</p><div class='btnrow'><button class='btn danger' onclick='doNewGame()'>Igen, új játék</button><button class='btn ghost' onclick='closePanel()'>Mégse</button></div>"); return; }
   doNewGame();
 }
 function doNewGame(){
@@ -2827,9 +2827,9 @@ function continueGame(){
   if(!hadGuild){ // migrated old save: choose a guild on first load; the starter companion follows the choice automatically
     pendingPrologue=false;
     openGuildChooser();
-    toast("⚜️ Válassz céhet — a kezdő társad automatikusan a céhed társa lesz!");
+    toast("⚜️ Válassz céhet — kezdő társad a céhed társa lesz!");
   } else if(oldDesign){
-    toast("🎨 Céhed megkapta az új dizájnt — kezdő társad mostantól: "+starterDef().name+"!");
+    toast("🎨 Céhed megújult — kezdő társad mostantól: "+starterDef().name+"!");
   }
 }
 // Prologue (skippable) shown on very first new game is folded into Aldrik's dialogue.
