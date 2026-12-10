@@ -347,6 +347,29 @@ const PET_TYPES = [
   {id:"owl",   name:"Rúnabagoly",   icon:"🦉", role:"Mágikus / támogató", price:2000, color:"#7ab5e2", desc:"Mágikus lövedékek. Aura: +12% mana-visszatöltés."},
   {id:"golem", name:"Kőgólem",      icon:"🗿", role:"Védelmező / tank", price:2500, color:"#9a9a8a", desc:"Magára vonja a figyelmet. Aura: +12% páncél."}
 ];
+// Starter companion: Parazs, the Fire Fox — with the hero from the prologue, in her own companion slot,
+// separate from the level-10 pet bought from Mira.
+const FOX_TYPE = {id:"fox", name:"Parázs, a Tűzróka", shortName:"Parázs", icon:"🦊", role:"Kezdő társ · tűz", color:"#ff7a2a",
+  desc:"Lángszőrű, izzó szemű tűzróka. Tűz aurája erősíti a tűzvarázslataidat, aktív képessége a Lángcsóva."};
+// Guilds chosen at the start of a new game. Each represents a human trait and grants a starter bonus + passive.
+const GUILDS = [
+  {id:"ember",  name:"Parázsláng Rend",        trait:"Bátorság",    icon:"🔥", bonus:"+25% tűzsebzés, +10% támadás",
+   desc:"Akik sosem hátrálnak meg. A Parázsláng lovagjai a tűzben edződtek: varázslataik vadabbul égnek, ütéseik bátrabban csapnak le.",
+   passive:"Passzív — Lángszív: a tűzvarázslatok +25% sebzést okoznak, minden támadásod +10%-kal erősebb."},
+  {id:"moon",   name:"Holdszövő Rend",         trait:"Bölcsesség",  icon:"🌙", bonus:"+25% mana, +8% varázslaterő",
+   desc:"A Holdszövők az éjszaka csendjében szövik a mágiát. Mélyebb manakútjukból hosszabb és erősebb varázslatokra telik.",
+   passive:"Passzív — Holdfény-kút: +25% maximális mana és +8% varázslaterő minden varázslatra."},
+  {id:"shadow", name:"Suttogó Árnyak Rendje",  trait:"Ravaszság",   icon:"🗡️", bonus:"+8% kritikus esély, +12% kitérés",
+   desc:"Az Árnyak suttogva járnak, és mindig egy lépéssel a csapás előtt járnak. Gyakrabban találnak gyenge pontot — és gyakrabban térnek ki.",
+   passive:"Passzív — Árnylépés: +8% kritikus esély, és 12% eséllyel teljesen kitérsz a feléd tartó sebzés elől."},
+  {id:"stone",  name:"Kőszív Rend",            trait:"Kitartás",    icon:"🪨", bonus:"+20% életerő, +25% védelem",
+   desc:"A Kőszívek rendíthetetlenek, mint a hegy. Többet bírnak, páncéljuk vastagabb — ők tartanak ki a legtovább a csatatéren.",
+   passive:"Passzív — Kőszív: +20% maximális életerő és +25% páncél minden forrásból."},
+  {id:"life",   name:"Életfonó Rend",          trait:"Együttérzés", icon:"🌿", bonus:"+gyógyítás, társak +15% erő",
+   desc:"Az Életfonók másokért fonnak sorsot. Gyógyitalaik hatásosabbak, testük lassan regenerálódik, és társaik is erősebben harcolnak mellettük.",
+   passive:"Passzív — Életfonál: az italok +20 százalékponttal többet gyógyítanak, lassú élet-regeneráció, és mindkét társad +15% sebzést és életerőt kap."}
+];
+function guildDef(){ if(!G||!G.guild) return null; return GUILDS.find(g=>g.id===G.guild)||null; }
 const CHAPTERS = [
   { id:1, name:"Kies Puszta", roman:"I. fejezet", size:4800, ground:"#3d3222", ground2:"#4a3d28", accent:"#8a6f3f", fog:"#241c10",
     enemyPool:["imp","imp","brute","cultist"], boss:"malakor" },
@@ -388,8 +411,8 @@ const NPC_DEFS = {
     "Aldrik: Az égi jel, fiam… Azon az éjjelen jelent meg, amikor a rend kihalt. Te vagy az utolsó élő leszármazottjuk — négy kézzel születtél, ahogy a prófécia mondta.",
     "Aldrik: Malakor, a Dimenzió Hírnöke már a pusztát járja. Erősödj, gyűjts felszerelést, és ha készen állsz, a Rituális Tisztáson vár rád északkeleten."]},
   mira:{name:"Míra", title:"a bestiák őrzője", icon:"🦊", lines:[
-    "Míra: A bestiák érzik a dimenziók rezgését. Ha elég erős leszel (10. szint), egy hű társat is választhatsz melléd.",
-    "Míra: A társad veled fejlődik, és ha elesik, 15 másodperc múlva visszatér. Vigyázz rá!"]},
+    "Míra: Parázs, a kis tűzróka már a prológus óta veled van — őt itt is fejlesztheted, és a Karakter panelen is. Ha elég erős leszel (10. szint), mellé, egy második társ-helyre is választhatsz egy hű állatot.",
+    "Míra: Mindkét társad veled fejlődik, és ha elesnek, 15 másodperc múlva visszatérnek. Vigyázz rájuk!"]},
   alamahn:{name:"Alamahn", title:"a Kovács", icon:"⚒️", lines:[
     "Alamahn: Üdv, négykezű! Hozz alapanyagot, és én ütöm, amíg énekel. Szétszedem a felesleges cuccot, feljavítom a kedvenceidet, rúnaköveket is csiszolok.",
     "Alamahn: A rituális tisztás felé vezető úton elit szörnyek is járnak — azoktól esik a legjobb zsákmány."]},
@@ -417,7 +440,9 @@ function defaultSave(){
     chapter:1, questIndex:0, questProgress:0, chaptersUnlocked:1, gameCompleted:false,
     torment:false, riftsClosed:0,
     inventory:[], equipment:{weapon:null,armor:null,amulet:null,ring:null},
-    pet:null, // {type, level, xp, awakened, upgradeAtk, upgradeHp, upgradeSpd}
+    guild:null, // chosen guild id (see GUILDS); null = not chosen yet (new game / migrated old save)
+    fox:{ level:1, xp:0, upgradeAtk:0, upgradeHp:0, upgradeSpd:0 }, // Parazs, the Fire Fox — starter companion, own slot
+    pet:null, // level-10 pet from Mira: {type, level, xp, awakened, upgradeAtk, upgradeHp, upgradeSpd}
     explored:{}, openedChests:{}, settings:{quality:"high", haptics:true, muted:false},
     statsTotal:{playSeconds:0}
   };
@@ -449,14 +474,16 @@ function equipBonus(){
     b[it.base]=(b[it.base]||0)+it.value; if(it.bonusStat) b[it.bonusStat]=(b[it.bonusStat]||0)+it.bonusValue; }
   return b;
 }
-function maxHp(){ const b=equipBonus(); return Math.floor(60 + (G.player.stats.vit+b.vit)*9 + G.player.level*6); }
-function maxMp(){ const b=equipBonus(); return Math.floor(30 + (G.player.stats.int+b.int)*4 + G.player.level*3); }
-function baseDamage(){ const b=equipBonus(); return 6 + G.player.stats.int*0.9 + b.dmg + G.player.stats.str*0.25; }
-function armorVal(){ const b=equipBonus(); let a=G.player.stats.vit*0.4 + b.armor; if(petAura()==="armor") a*=1.12; return a; }
+function maxHp(){ const b=equipBonus(); let hp=Math.floor(60 + (G.player.stats.vit+b.vit)*9 + G.player.level*6); if(G.guild==="stone") hp=Math.floor(hp*1.2); return hp; }
+function maxMp(){ const b=equipBonus(); let mp=Math.floor(30 + (G.player.stats.int+b.int)*4 + G.player.level*3); if(G.guild==="moon") mp=Math.floor(mp*1.25); return mp; }
+function baseDamage(){ const b=equipBonus(); let d=6 + G.player.stats.int*0.9 + b.dmg + G.player.stats.str*0.25; if(G.guild==="ember") d*=1.10; if(G.guild==="moon") d*=1.08; return d; }
+function armorVal(){ const b=equipBonus(); let a=G.player.stats.vit*0.4 + b.armor; if(petAura()==="armor") a*=1.12; if(G.guild==="stone") a=a*1.25+3; return a; }
 function moveSpeed(){ const b=equipBonus(); let s=215 + G.player.stats.dex*1.1 + b.dex*0.8; if(hasLegend("swift")) s*=1.18; return s; }
 function hasLegend(id){ for(const s in G.equipment){ const it=G.equipment[s]; if(it&&it.legendId===id) return true; } return false; }
 function goldMult(){ return hasLegend("greed")?1.6:1; }
-function petAura(){ if(!W||!W.pet||W.pet.dead) return null; const t=PET_TYPES.find(p=>p.id===G.pet.type); return t?(t.id==="wolf"?"dmg":t.id==="owl"?"mana":"armor"):null; }
+function petAura(){ if(!W||!W.pet||W.pet.dead||!G.pet) return null; const t=PET_TYPES.find(p=>p.id===G.pet.type); return t?(t.id==="wolf"?"dmg":t.id==="owl"?"mana":"armor"):null; }
+function foxAlive(){ return !!(W&&W.fox&&!W.fox.dead); }
+function companionMul(){ return G&&G.guild==="life"?1.15:1; } // Lifeweavers strengthen both companions
 
 // ---------- Items ----------
 let itemSeq = 1;
@@ -547,7 +574,7 @@ function newRuntime(world){
     world, time:0,
     player:{ x:G.player.x, y:G.player.y, hp:maxHp(), mp:maxMp(), face:1, aim:0,
       dodgeT:0, dodgeCd:0, iframe:0, hurtT:0, castT:0, phoenixCd:0, ascendT:0, dead:false },
-    pet:null, enemies:[], projectiles:[], eProjectiles:[], particles:[], floaters:[], zones:[],
+    pet:null, fox:null, enemies:[], projectiles:[], eProjectiles:[], particles:[], floaters:[], zones:[],
     cam:{x:0,y:0}, selSpell:0, fireHeld:false, pointer:{x:0,y:0,down:false},
     keys:{}, joy:{active:false,dx:0,dy:0,id:null},
     bossRef:null, shake:0, killsSession:0, startedAt:performance.now()
@@ -556,11 +583,19 @@ function newRuntime(world){
 function spawnPet(){
   if(!G.pet) { W.pet=null; return; }
   const t=PET_TYPES.find(p=>p.id===G.pet.type);
-  const hpBase={wolf:60,owl:45,golem:140}[G.pet.type] + G.pet.level*14 + (G.pet.upgradeHp||0)*12;
+  const hpBase=Math.round(({wolf:60,owl:45,golem:140}[G.pet.type] + G.pet.level*14 + (G.pet.upgradeHp||0)*12) * companionMul());
   W.pet={ type:G.pet.type, def:t, x:W.player.x+40, y:W.player.y+20, hp:hpBase, maxHp:hpBase,
     dead:false, reviveT:0, atkCd:0, abilityCd:8, ph:Math.random()*6 };
 }
-function petDamage(){ const base={wolf:9,owl:7,golem:5}[G.pet.type]; return Math.round((base + G.pet.level*1.6 + (G.pet.upgradeAtk||0)*2) * (G.pet.awakened?1.5:1)); }
+function spawnFox(){
+  if(!G.fox) G.fox={level:1,xp:0,upgradeAtk:0,upgradeHp:0,upgradeSpd:0};
+  const hpBase=Math.round((55 + G.fox.level*13 + (G.fox.upgradeHp||0)*12) * companionMul());
+  W.fox={ type:"fox", def:FOX_TYPE, x:W.player.x-42, y:W.player.y+24, hp:hpBase, maxHp:hpBase,
+    dead:false, reviveT:0, atkCd:0, abilityCd:6, ph:Math.random()*6, auraTick:0 };
+}
+function petDamage(){ const base={wolf:9,owl:7,golem:5}[G.pet.type]; return Math.round((base + G.pet.level*1.6 + (G.pet.upgradeAtk||0)*2) * (G.pet.awakened?1.5:1) * companionMul()); }
+function foxDamage(){ return Math.round((8 + G.fox.level*1.6 + (G.fox.upgradeAtk||0)*2) * companionMul()); }
+function foxMaxHp(){ return Math.round((55 + G.fox.level*13 + (G.fox.upgradeHp||0)*12) * companionMul()); }
 function spawnEnemiesFromCamps(){
   const w=W.world, lvl=G.player.level;
   W.enemies=[];
@@ -612,7 +647,9 @@ function castSpell(idx){
   W["cd_"+cdKey]=W.time+cd;
   p.castT=0.22;
   AudioSys.shoot(sp.el);
-  const aim=p.aim, dmgMul=(1+(lv-1)*0.28)*(p.ascendT>0?1.6:1)*(petAura()==="dmg"?1.08:1);
+  let dmgMul=(1+(lv-1)*0.28)*(p.ascendT>0?1.6:1)*(petAura()==="dmg"?1.08:1);
+  if(sp.el==="fire"){ if(G.guild==="ember") dmgMul*=1.25; if(foxAlive()) dmgMul*=1.10; } // guild bonus + the fox's fire aura
+  const aim=p.aim;
   const base=baseDamage()*dmgMul;
   const mk=(ang,spd,dmg,r,life,aoe)=>({x:p.x+Math.cos(ang)*26,y:p.y-6+Math.sin(ang)*26,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,dmg,r,life,aoe:aoe||0,el:sp.el,spell:sp.id,pierce:0});
   if(sp.id==="fire"){ W.projectiles.push(mk(aim,560,base*0.85,7,0.85,0)); }
@@ -658,7 +695,7 @@ function damageEnemy(e, dmg, el){
   if(combo==="steam"){ mult*=1.9; burstFx(e.x,e.y-10,"#ffffff",18); floater(e.x,e.y-34,"💨 GŐZROBBANÁS!","#fff"); AudioSys.combo(); haptic(40); }
   if(combo==="shatter"){ mult*=1.7; burstFx(e.x,e.y-10,"#bfe9ff",16); floater(e.x,e.y-34,"🧊 SZILÁNK-SOKK!","#bfe9ff"); AudioSys.combo(); }
   if(combo==="plasma"){ mult*=1.8; burstFx(e.x,e.y-10,"#c9a0ff",18); floater(e.x,e.y-34,"🔮 PLAZMAKISÜLÉS!","#c9a0ff"); AudioSys.combo(); }
-  const crit=Math.random()<0.08+G.player.stats.dex*0.004;
+  const crit=Math.random()<0.08+G.player.stats.dex*0.004+(G.guild==="shadow"?0.08:0);
   if(crit) mult*=1.8;
   const final=Math.max(1,Math.round(dmg*mult*rand(0.9,1.1)));
   e.hp-=final;
@@ -709,10 +746,15 @@ function gainXp(n){
     const pneed=60*G.pet.level;
     if(G.pet.xp>=pneed){ G.pet.xp-=pneed; G.pet.level++; toast("🐾 "+W.pet.def.name+" szintet lépett: "+G.pet.level+". szint!"); if(W.pet&&!W.pet.dead){ W.pet.maxHp+=14; W.pet.hp=W.pet.maxHp; } }
   }
+  if(G.fox){ G.fox.xp=(G.fox.xp||0)+Math.round(n*0.5);
+    const fneed=60*G.fox.level;
+    if(G.fox.xp>=fneed){ G.fox.xp-=fneed; G.fox.level++; toast("🦊 Parázs szintet lépett: "+G.fox.level+". szint!"); if(W.fox&&!W.fox.dead){ W.fox.maxHp=foxMaxHp(); W.fox.hp=W.fox.maxHp; } }
+  }
 }
 function hurtPlayer(dmg, src){
   const p=W.player;
   if(p.iframe>0||p.dodgeT>0||p.dead) return;
+  if(G.guild==="shadow" && Math.random()<0.12){ floater(p.x,p.y-40,"KITÉRÉS!","#bfe9ff"); return; } // Shadow guild passive evasion
   const reduced=Math.max(1,Math.round(dmg - armorVal()*0.55));
   p.hp-=reduced; p.hurtT=0.25; W.shake=Math.min(9,reduced*0.35);
   $("dmgflash").style.opacity=1; setTimeout(()=>$("dmgflash").style.opacity=0,120);
@@ -730,7 +772,7 @@ function usePotion(){
   if(p.dead) return;
   if(G.player.potions<=0){ toast("🧪 Nincs italod! Alamahn árusít a táborban."); return; }
   if(p.hp>=maxHp()){ toast("Az életerőd tele van."); return; }
-  G.player.potions--; p.hp=Math.min(maxHp(), p.hp+maxHp()*0.45);
+  G.player.potions--; p.hp=Math.min(maxHp(), p.hp+maxHp()*(G.guild==="life"?0.65:0.45));
   AudioSys.potion(); burstFx(p.x,p.y-10,"#7ae28a",12); updateHUD();
 }
 function doDodge(){
@@ -904,7 +946,8 @@ function update(dt){
   if(W.caveReturn){ const c=w.caves.find(cv=>cv.used); if(c && Math.hypot(p.x-c.x,p.y-c.y)<70 && W.caveExitArm){ W.player.x=W.caveReturn.x; W.player.y=W.caveReturn.y; W.caveReturn=null; W.caveExitArm=false; toast("Kiléptél a barlangból."); } if(c&&Math.hypot(p.x-c.x,p.y-c.y)>120) W.caveExitArm=true; }
   // Explored fog-of-war grid (32px cells on minimap scale stored as chapter grid)
   markExplored();
-  updateEnemies(dt); updatePet(dt); updateProjectiles(dt); updateZones(dt); updateFx(dt);
+  if(G.guild==="life" && !p.dead) p.hp=Math.min(maxHp(), p.hp + dt*(1.2 + maxHp()*0.004)); // Lifeweaver slow regeneration
+  updateEnemies(dt); updatePet(dt); updateFox(dt); updateProjectiles(dt); updateZones(dt); updateFx(dt);
   checkRiftProgress();
   // Interact button visibility
   const ni=nearestInteract();
@@ -966,13 +1009,15 @@ function updateEnemies(dt){
         if(e.shootCd<=0){ e.shootCd=1.6; const a=Math.atan2(p.y-e.y,p.x-e.x);
           W.eProjectiles.push({x:e.x,y:e.y-8,vx:Math.cos(a)*280,vy:Math.sin(a)*280,dmg:e.dmg*0.75,r:5,life:2}); }
       } else {
-        // Pet taunt (golem)
+        // Pet taunt (golem); the fire fox also draws attacks when she is the closest companion
         let target=p;
-        if(W.pet&&!W.pet.dead&&G.pet.type==="golem"&&Math.hypot(e.x-W.pet.x,e.y-W.pet.y)<190) target=W.pet;
+        if(W.pet&&!W.pet.dead&&G.pet&&G.pet.type==="golem"&&Math.hypot(e.x-W.pet.x,e.y-W.pet.y)<190) target=W.pet;
+        else if(W.fox&&!W.fox.dead&&Math.hypot(e.x-W.fox.x,e.y-W.fox.y)<Math.hypot(e.x-p.x,e.y-p.y)&&Math.hypot(e.x-W.fox.x,e.y-W.fox.y)<170) target=W.fox;
         const td=Math.hypot(target.x-e.x,target.y-e.y);
         if(td>e.r+ (target===p?16:14)){ const a=Math.atan2(target.y-e.y,target.x-e.x); e.x+=Math.cos(a)*e.spd*slowMul*dt; e.y+=Math.sin(a)*e.spd*slowMul*dt; }
         else if(e.atkCd<=0){ e.atkCd=0.95;
           if(target===p) hurtPlayer(e.dmg,e);
+          else if(target===W.fox) damageFox(e.dmg);
           else damagePet(e.dmg);
         }
       }
@@ -991,13 +1036,20 @@ function damagePet(dmg){
   if(W.pet.hp<=0){ W.pet.dead=true; W.pet.reviveT=15; W.pet.hp=0; toast("🐾 "+W.pet.def.name+" elesett! 15 mp múlva visszatér."); burstFx(W.pet.x,W.pet.y-8,"#c9b18a",14); }
   refreshPetBar();
 }
+function damageFox(dmg){
+  if(!W.fox||W.fox.dead) return;
+  W.fox.hp-=Math.max(1,Math.round(dmg*0.8));
+  if(W.fox.hp<=0){ W.fox.dead=true; W.fox.reviveT=15; W.fox.hp=0; toast("🦊 Parázs elesett! 15 mp múlva visszatér."); burstFx(W.fox.x,W.fox.y-8,"#ff9a3c",14); }
+  refreshPetBar();
+}
 function updatePet(dt){
   if(!W.pet||!G.pet) return;
   const pet=W.pet, p=W.player;
   if(pet.dead){ pet.reviveT-=dt; if(pet.reviveT<=0){ pet.dead=false; pet.hp=pet.maxHp; pet.x=p.x+40; pet.y=p.y+20; toast("🐾 "+pet.def.name+" visszatért!"); burstFx(pet.x,pet.y-8,"#7ae28a",12); } refreshPetBar(); return; }
   pet.atkCd-=dt; pet.abilityCd-=dt;
   const d=Math.hypot(p.x-pet.x,p.y-pet.y);
-  if(d>64){ const a=Math.atan2(p.y-pet.y,p.x-pet.x); const spd=250+(G.pet.upgradeSpd||0)*14; pet.x+=Math.cos(a)*spd*dt; pet.y+=Math.sin(a)*spd*dt; }
+  if(d>650){ pet.x=p.x+40; pet.y=p.y+20; } // follows through cave teleports / waypoints
+  else if(d>64){ const a=Math.atan2(p.y-pet.y,p.x-pet.x); const spd=250+(G.pet.upgradeSpd||0)*14; pet.x+=Math.cos(a)*spd*dt; pet.y+=Math.sin(a)*spd*dt; }
   // Attack nearest enemy
   let best=null,bd=200; for(const e of W.enemies){ if(e.hp<=0) continue; const dd=Math.hypot(e.x-pet.x,e.y-pet.y); if(dd<bd){bd=dd;best=e;} }
   if(best){
@@ -1010,6 +1062,34 @@ function updatePet(dt){
     if(G.pet.type==="wolf"){ burstFx(pet.x,pet.y,"#ff9a3c",16); for(const e of W.enemies) if(Math.hypot(e.x-pet.x,e.y-pet.y)<95) damageEnemy(e,petDamage()*1.6,"fire"); toast("🐺 Parázsfarkas: Tűzcsapás!"); }
     else if(G.pet.type==="owl"){ p.mp=Math.min(maxMp(),p.mp+maxMp()*0.25); burstFx(p.x,p.y-10,"#7ab5e2",14); toast("🦉 Rúnabagoly: Manaáldás (+25% mana)"); }
     else { p.hp=Math.min(maxHp(),p.hp+maxHp()*0.1); burstFx(p.x,p.y-10,"#9a9a8a",14); toast("🗿 Kőgólem: Földpajzs (+10% élet)"); }
+  }
+  refreshPetBar();
+}
+function updateFox(dt){
+  if(!W.fox||!G.fox) return;
+  const fox=W.fox, p=W.player;
+  if(fox.dead){ fox.reviveT-=dt; if(fox.reviveT<=0){ fox.dead=false; fox.hp=fox.maxHp; fox.x=p.x-42; fox.y=p.y+24; toast("🦊 Parázs visszatért!"); burstFx(fox.x,fox.y-8,"#ff9a3c",12); } refreshPetBar(); return; }
+  fox.atkCd-=dt; fox.abilityCd-=dt;
+  // Fire aura: nearby enemies smoulder (small burn tick), and the fox sheds ember particles
+  fox.auraTick-=dt;
+  if(fox.auraTick<=0){ fox.auraTick=0.8;
+    for(const e of W.enemies){ if(e.hp>0 && Math.hypot(e.x-fox.x,e.y-fox.y)<85){ e.status.burn=Math.max(e.status.burn,1.2); e.hp-=3+G.fox.level*0.5; if(e.hp<=0) killEnemy(e); } }
+  }
+  if(Math.random()<0.35) W.particles.push({x:fox.x+rand(-8,8),y:fox.y-4,vx:rand(-8,8),vy:rand(-34,-16),t:0.4,max:0.4,color:Math.random()<0.5?"#ff9a3c":"#ffd34d",r:rand(1.4,2.6)});
+  const d=Math.hypot(p.x-fox.x,p.y-fox.y);
+  if(d>650){ fox.x=p.x-42; fox.y=p.y+24; } // follows into caves and through waypoints
+  else if(d>56){ const a=Math.atan2(p.y-fox.y,p.x-fox.x); const spd=262+(G.fox.upgradeSpd||0)*14; fox.x+=Math.cos(a)*spd*dt; fox.y+=Math.sin(a)*spd*dt; }
+  // Attack nearest enemy with fiery bites
+  let best=null,bd=210; for(const e of W.enemies){ if(e.hp<=0) continue; const dd=Math.hypot(e.x-fox.x,e.y-fox.y); if(dd<bd){bd=dd;best=e;} }
+  if(best){
+    if(bd>best.r+16){ const a=Math.atan2(best.y-fox.y,best.x-fox.x); fox.x+=Math.cos(a)*245*dt; fox.y+=Math.sin(a)*245*dt; }
+    else if(fox.atkCd<=0){ fox.atkCd=0.75; damageEnemy(best, foxDamage(), "fire"); }
+  }
+  // Active ability: Langcsova (Flame Lash) — a ring of fire around the fox
+  if(fox.abilityCd<=0){ fox.abilityCd=13;
+    let hit=false;
+    for(const e of W.enemies){ if(e.hp>0 && Math.hypot(e.x-fox.x,e.y-fox.y)<105){ damageEnemy(e, foxDamage()*1.8, "fire"); hit=true; } }
+    if(hit){ burstFx(fox.x,fox.y-4,"#ff7a2a",20); ringFx(fox.x,fox.y-4,"#ff9a3c",60); toast("🦊 Parázs: Lángcsóva!"); AudioSys.shoot("fire"); }
   }
   refreshPetBar();
 }
@@ -1105,7 +1185,8 @@ function render(){
   for(const z of W.zones) drawZone(z);
   // NPCs
   for(const n of world.npcs) drawNpc(n);
-  // Pet
+  // Companions: the fire fox (own slot) and the level-10 pet
+  if(W.fox&&!W.fox.dead) drawFox(W.fox);
   if(W.pet&&!W.pet.dead) drawPet(W.pet);
   // Enemies sorted by y with player
   const drawables=[];
@@ -1229,6 +1310,35 @@ function drawPet(pet){
   ctx.fillStyle="rgba(0,0,0,.6)"; ctx.fillRect(pet.x-14,pet.y-24,28,4);
   ctx.fillStyle="#7ae28a"; ctx.fillRect(pet.x-14,pet.y-24,28*clamp(pet.hp/pet.maxHp,0,1),4);
 }
+function drawFox(fox){
+  const t=W.time, flick=Math.sin(t*11+fox.ph)*1.6;
+  ctx.save(); ctx.translate(fox.x,fox.y+Math.sin(t*5+fox.ph)*1.4);
+  ctx.fillStyle="rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(0,10,13,4,0,0,6.29); ctx.fill();
+  // Flame tail (layered, flickering)
+  ctx.fillStyle="#e2541e"; ctx.beginPath(); ctx.moveTo(-9,2); ctx.quadraticCurveTo(-20,-6+flick,-16,-16+flick*1.6); ctx.quadraticCurveTo(-11,-8,-7,-4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="#ff9a3c"; ctx.beginPath(); ctx.moveTo(-8,0); ctx.quadraticCurveTo(-16,-5+flick,-14,-12+flick*1.5); ctx.quadraticCurveTo(-10,-6,-6,-3); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="#ffd34d"; ctx.beginPath(); ctx.arc(-12,-8+flick,2.4,0,6.29); ctx.fill();
+  // Body with flame-fur gradient
+  const g=ctx.createLinearGradient(0,-10,0,10); g.addColorStop(0,"#ff8a3c"); g.addColorStop(1,"#c64a16");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(0,1,11,8,0,0,6.29); ctx.fill();
+  // Head
+  ctx.beginPath(); ctx.arc(8,-5,6.5,0,6.29); ctx.fill();
+  // Pointed ears with ember tips
+  ctx.fillStyle="#d95d1e";
+  ctx.beginPath(); ctx.moveTo(3,-10); ctx.lineTo(5,-17); ctx.lineTo(8,-11); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(9,-11); ctx.lineTo(13,-16); ctx.lineTo(13,-9); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="#ffd34d"; ctx.beginPath(); ctx.arc(5,-15.5,1.3,0,6.29); ctx.arc(12.6,-14.5,1.3,0,6.29); ctx.fill();
+  // Glowing eyes
+  ctx.fillStyle="#ffe97a"; ctx.shadowColor="#ff9a3c"; ctx.shadowBlur=6;
+  ctx.beginPath(); ctx.arc(9.5,-6,1.5,0,6.29); ctx.arc(13,-5,1.3,0,6.29); ctx.fill(); ctx.shadowBlur=0;
+  // Chest fluff
+  ctx.fillStyle="#ffcf9a"; ctx.beginPath(); ctx.ellipse(6,2,4,3.4,0,0,6.29); ctx.fill();
+  ctx.restore();
+  // HP mini bar + name
+  ctx.fillStyle="rgba(0,0,0,.6)"; ctx.fillRect(fox.x-14,fox.y-26,28,4);
+  ctx.fillStyle="#ffb35c"; ctx.fillRect(fox.x-14,fox.y-26,28*clamp(fox.hp/fox.maxHp,0,1),4);
+  ctx.font="bold 9px 'Segoe UI',sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#ffcf9a"; ctx.fillText("Parázs",fox.x,fox.y-30);
+}
 function drawEnemy(e){
   const p=W.player, flash=e.hurtFlash>0;
   ctx.save(); ctx.translate(e.x,e.y+Math.sin(W.time*3+e.ph)*1.2);
@@ -1252,33 +1362,99 @@ function drawEnemy(e){
     ctx.fillStyle=e.boss?"#e23a7a":"#e23b3b"; ctx.fillRect(e.x-wdt/2,e.y-e.r-13,wdt*clamp(e.hp/e.maxHp,0,1),5); }
   if(e.elite||e.boss) label(e.boss?e.name:"Elit "+e.def.name,e.x,e.y-e.r-20,e.boss?"#ff9ac0":"#ffd34d");
 }
+function drawFlame(x,y,s,t,seed){
+  // Small flickering flame in a hand: layered teardrops, readable top-down
+  const f=Math.sin(t*13+seed)*0.18;
+  ctx.save(); ctx.translate(x,y); ctx.scale(s*(1+f*0.4),s*(1-f*0.3));
+  ctx.fillStyle="#e2541e"; ctx.beginPath(); ctx.moveTo(0,4); ctx.quadraticCurveTo(-4.4,0,-2,-4.6); ctx.quadraticCurveTo(-0.8,-7.6,0,-9.5); ctx.quadraticCurveTo(0.9,-7.4,2.1,-4.4); ctx.quadraticCurveTo(4.4,0,0,4); ctx.fill();
+  ctx.fillStyle="#ff9a3c"; ctx.beginPath(); ctx.moveTo(0,3); ctx.quadraticCurveTo(-2.8,-0.4,-1.2,-3.6); ctx.quadraticCurveTo(-0.4,-5.4,0,-6.8); ctx.quadraticCurveTo(0.6,-5.2,1.3,-3.4); ctx.quadraticCurveTo(2.8,-0.2,0,3); ctx.fill();
+  ctx.fillStyle="#ffe97a"; ctx.beginPath(); ctx.moveTo(0,2); ctx.quadraticCurveTo(-1.4,-0.6,-0.6,-2.4); ctx.quadraticCurveTo(0,-3.8,0.5,-2.3); ctx.quadraticCurveTo(1.4,-0.4,0,2); ctx.fill();
+  ctx.restore();
+}
 function drawWizard(p){
+  // Design after the reference art: hooded, dark tattered cloak with gold rune embroidery,
+  // glowing orange eyes under the hood, pointed ears, beaded beard, fire in all four hands,
+  // and a flaming rune vortex above the head while casting. Readable top-down; the cloak hem sways.
   const t=W.time;
   ctx.save(); ctx.translate(p.x,p.y);
   if(p.iframe>0&&p.dodgeT<=0&&Math.floor(t*14)%2===0) ctx.globalAlpha=0.45;
-  ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(0,15,16,5.5,0,0,6.29); ctx.fill();
-  // Four arms: back pair raised when casting / ascending
-  const raise=p.castT>0||p.ascendT>0? -8:0;
-  ctx.strokeStyle="#5a3f8a"; ctx.lineWidth=6; ctx.lineCap="round";
-  const bob=Math.sin(t*3.2)*1.4;
-  // back arms
-  ctx.beginPath(); ctx.moveTo(-8,-4+bob); ctx.lineTo(-20,-14+raise+bob); ctx.moveTo(8,-4+bob); ctx.lineTo(20,-14+raise+bob); ctx.stroke();
-  // front arms toward aim
+  ctx.fillStyle="rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(0,16,17,5.5,0,0,6.29); ctx.fill();
+  const bob=Math.sin(t*3.2)*1.3;
+  const moving=(Math.abs(p.x-(p._lx||p.x))>0.05||Math.abs(p.y-(p._ly||p.y))>0.05); p._lx=p.x; p._ly=p.y;
+  const sway=moving?Math.sin(t*7)*2.2:Math.sin(t*2.2)*0.9; // cloak physics: hem sways harder while moving
+  const raise=p.castT>0||p.ascendT>0? -9:0;
   const ax=Math.cos(p.aim), ay=Math.sin(p.aim);
-  ctx.beginPath(); ctx.moveTo(-7,2+bob); ctx.lineTo(-7+ax*17,2+ay*17+bob); ctx.moveTo(7,2+bob); ctx.lineTo(7+ax*17,2+ay*17+bob); ctx.stroke();
-  // Hands (glowing orbs at 4 hand positions)
-  ctx.fillStyle=p.ascendT>0?"#ffd34d":"#c9a0ff";
-  const hands=[[-20,-14+raise+bob],[20,-14+raise+bob],[-7+ax*17,2+ay*17+bob],[7+ax*17,2+ay*17+bob]];
-  for(const hx of hands){ ctx.beginPath(); ctx.arc(hx[0],hx[1],3.6,0,6.29); ctx.fill(); }
-  // Robe
-  const robe=p.hurtT>0?"#8a2f3a":"#4b3577";
-  ctx.fillStyle=robe; ctx.beginPath(); ctx.moveTo(-12,15); ctx.lineTo(-8,-9+bob); ctx.lineTo(8,-9+bob); ctx.lineTo(12,15); ctx.closePath(); ctx.fill();
-  ctx.fillStyle="#c9973f"; ctx.fillRect(-8,6+bob,16,3);
-  // Head + hat
-  ctx.fillStyle="#e8c39a"; ctx.beginPath(); ctx.arc(0,-15+bob,8,0,6.29); ctx.fill();
-  ctx.fillStyle="#3a2a5e"; ctx.beginPath(); ctx.moveTo(-13,-19+bob); ctx.lineTo(13,-19+bob); ctx.lineTo(0,-36+bob); ctx.closePath(); ctx.fill();
-  ctx.fillStyle="#c9973f"; ctx.fillRect(-13,-20+bob,26,3);
-  if(p.ascendT>0){ ctx.strokeStyle="rgba(255,211,77,.75)"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,-4,24+Math.sin(t*6)*3,0,6.29); ctx.stroke(); }
+  // Four arms in dark sleeves: back pair raised, front pair toward the aim
+  ctx.strokeStyle="#241d33"; ctx.lineWidth=6.5; ctx.lineCap="round";
+  ctx.beginPath();
+  ctx.moveTo(-8,-4+bob); ctx.lineTo(-21,-15+raise+bob);
+  ctx.moveTo(8,-4+bob); ctx.lineTo(21,-15+raise+bob);
+  ctx.moveTo(-7,2+bob); ctx.lineTo(-7+ax*18,2+ay*18+bob);
+  ctx.moveTo(7,2+bob); ctx.lineTo(7+ax*18,2+ay*18+bob);
+  ctx.stroke();
+  ctx.strokeStyle="#c9973f"; ctx.lineWidth=1.6; // gold sleeve trim
+  ctx.beginPath();
+  ctx.moveTo(-17,-12+raise+bob); ctx.lineTo(-21,-15+raise+bob);
+  ctx.moveTo(17,-12+raise+bob); ctx.lineTo(21,-15+raise+bob);
+  ctx.stroke();
+  const hands=[[-21,-15+raise+bob],[21,-15+raise+bob],[-7+ax*18,2+ay*18+bob],[7+ax*18,2+ay*18+bob]];
+  // Tattered cloak: jagged hem that sways with movement
+  const cloak=p.hurtT>0?"#4a2330":"#1d1830";
+  ctx.fillStyle=cloak;
+  ctx.beginPath();
+  ctx.moveTo(-9,-10+bob); ctx.lineTo(9,-10+bob);
+  ctx.lineTo(13,12+sway*0.4);
+  ctx.lineTo(9,16+sway); ctx.lineTo(5,11.5); ctx.lineTo(1,17+sway*0.7); ctx.lineTo(-3,12);
+  ctx.lineTo(-6,16.5+sway*0.5); ctx.lineTo(-10,12.5); ctx.lineTo(-13,14+sway*0.3);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle="#171226"; ctx.beginPath(); ctx.moveTo(-9,-10+bob); ctx.lineTo(0,-4+bob); ctx.lineTo(9,-10+bob); ctx.lineTo(7,8); ctx.lineTo(-7,8); ctx.closePath(); ctx.fill();
+  // Gold rune embroidery along the cloak front and hem (tiny glowing glyphs)
+  ctx.fillStyle="#e8b34d"; ctx.shadowColor="#c9973f"; ctx.shadowBlur=3;
+  const glyphs=[[-5,-2],[0,1],[5,-2],[-4,6],[1,8],[5,5]];
+  for(const gpos of glyphs){ ctx.save(); ctx.translate(gpos[0],gpos[1]+bob*0.5); ctx.rotate((gpos[0]*7+gpos[1]*3)%2-1);
+    ctx.fillRect(-0.7,-2.2,1.4,4.4); ctx.fillRect(-2.2,-0.7,4.4,1.4); ctx.restore(); }
+  ctx.shadowBlur=0;
+  ctx.fillStyle="#c9973f"; ctx.fillRect(-8,5+bob,16,2.6); // belt
+  // Pointed ears sticking out of the hood
+  ctx.fillStyle="#d9a878";
+  ctx.beginPath(); ctx.moveTo(-8,-16+bob); ctx.lineTo(-15,-21+bob); ctx.lineTo(-9,-11+bob); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(8,-16+bob); ctx.lineTo(15,-21+bob); ctx.lineTo(9,-11+bob); ctx.closePath(); ctx.fill();
+  // Face in hood shadow
+  ctx.fillStyle="#caa27a"; ctx.beginPath(); ctx.arc(0,-14+bob,7.6,0,6.29); ctx.fill();
+  ctx.fillStyle="rgba(10,6,16,.55)"; ctx.beginPath(); ctx.arc(0,-15.5+bob,7.2,Math.PI*1.08,Math.PI*1.92); ctx.lineTo(7,-15.5+bob); ctx.closePath(); ctx.fill();
+  // Beaded beard: grey strands with coloured beads
+  ctx.strokeStyle="#b9b3a6"; ctx.lineWidth=2.2;
+  ctx.beginPath(); ctx.moveTo(-3.4,-9+bob); ctx.lineTo(-3,-2+bob); ctx.moveTo(0,-8.6+bob); ctx.lineTo(0.4,-1+bob); ctx.moveTo(3.4,-9+bob); ctx.lineTo(3.2,-2.4+bob); ctx.stroke();
+  const beadCols=["#e23b3b","#3b7de2","#ffd34d","#3ae2a8","#b45cff","#ff9a3c"];
+  [[-3,-4.5],[0.2,-4],[3.3,-4.8],[-3.1,-1.6],[0.5,-0.8],[3.2,-2]].forEach((bp,i)=>{ ctx.fillStyle=beadCols[i%beadCols.length]; ctx.beginPath(); ctx.arc(bp[0],bp[1]+bob,1.35,0,6.29); ctx.fill(); });
+  // Hood: dark, pointed, with gold rune trim
+  ctx.fillStyle="#221b38";
+  ctx.beginPath(); ctx.moveTo(-10.5,-13+bob); ctx.quadraticCurveTo(-11,-24+bob,-2,-27+bob);
+  ctx.quadraticCurveTo(1,-31+bob,3.5,-27.5+bob); ctx.quadraticCurveTo(11,-24+bob,10.5,-13+bob);
+  ctx.quadraticCurveTo(4,-18.5+bob,0,-18.5+bob); ctx.quadraticCurveTo(-4,-18.5+bob,-10.5,-13+bob); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle="#c9973f"; ctx.lineWidth=1.3; ctx.beginPath(); ctx.moveTo(-9,-14.5+bob); ctx.quadraticCurveTo(0,-19.5+bob,9,-14.5+bob); ctx.stroke();
+  // Glowing orange eyes under the hood
+  ctx.fillStyle="#ffb35c"; ctx.shadowColor="#ff7a1a"; ctx.shadowBlur=7;
+  ctx.beginPath(); ctx.ellipse(-2.8,-14.6+bob,1.7,1.15,0,0,6.29); ctx.ellipse(2.8,-14.6+bob,1.7,1.15,0,0,6.29); ctx.fill();
+  ctx.shadowBlur=0;
+  // Fire in all four hands
+  hands.forEach((hx,i)=>drawFlame(hx[0],hx[1],p.ascendT>0?1.35:1,t,i*1.7));
+  // Flaming rune vortex above the head while casting / ascending
+  if(p.castT>0||p.ascendT>0){
+    const vy=-34+bob, rot=t*(p.ascendT>0?3.4:5.2), R=p.ascendT>0?17:13;
+    ctx.save(); ctx.translate(0,vy);
+    ctx.strokeStyle="rgba(255,140,50,.85)"; ctx.lineWidth=1.8;
+    ctx.beginPath(); ctx.arc(0,0,R,rot,rot+4.4); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0,0,R*0.62,-rot*1.3,-rot*1.3+3.6); ctx.stroke();
+    for(let i=0;i<6;i++){ const a=rot+i*1.047, gx=Math.cos(a)*R, gy=Math.sin(a)*R*0.92;
+      ctx.save(); ctx.translate(gx,gy); ctx.rotate(a+1.57);
+      ctx.fillStyle=i%2?"#ffd34d":"#ff9a3c"; ctx.shadowColor="#ff7a1a"; ctx.shadowBlur=5;
+      ctx.fillRect(-0.8,-2.6,1.6,5.2); ctx.fillRect(-2.4,-0.8,4.8,1.6); ctx.restore(); }
+    ctx.shadowBlur=0;
+    drawFlame(0,-2,0.8,t,3.1);
+    ctx.restore();
+  }
+  if(p.ascendT>0){ ctx.strokeStyle="rgba(255,211,77,.75)"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,-4,25+Math.sin(t*6)*3,0,6.29); ctx.stroke(); }
   ctx.restore();
 }
 // ---------- Minimap (fog of war) ----------
@@ -1312,12 +1488,20 @@ function refreshOrbs(){
 let petBarCache="";
 function refreshPetBar(){
   const bar=$("petbar");
-  if(!G.pet||!W.pet){ bar.style.display="none"; petBarCache=""; return; }
+  if(!W||(!W.fox&&!W.pet)){ bar.style.display="none"; petBarCache=""; return; }
   bar.style.display="block";
-  const pet=W.pet;
-  const html=pet.dead
-    ? "<b>"+pet.def.icon+" "+esc(pet.def.name)+"</b> — visszatér "+Math.ceil(pet.reviveT)+" mp múlva"
-    : "<b>"+pet.def.icon+" "+esc(pet.def.name)+"</b> "+G.pet.level+". szint · Élet: "+Math.max(0,Math.ceil(pet.hp))+"/"+pet.maxHp+(G.pet.awakened?" · ✨ Felébresztve":"");
+  let html="";
+  if(W.fox&&G.fox){
+    html+= W.fox.dead
+      ? "<b>🦊 Parázs</b> — visszatér "+Math.ceil(W.fox.reviveT)+" mp múlva"
+      : "<b>🦊 Parázs</b> "+G.fox.level+". szint · Élet: "+Math.max(0,Math.ceil(W.fox.hp))+"/"+W.fox.maxHp+" · 🔥 aura";
+  }
+  if(W.pet&&G.pet){
+    const pet=W.pet;
+    html+=(html?"<br>":"")+(pet.dead
+      ? "<b>"+pet.def.icon+" "+esc(pet.def.name)+"</b> — visszatér "+Math.ceil(pet.reviveT)+" mp múlva"
+      : "<b>"+pet.def.icon+" "+esc(pet.def.name)+"</b> "+G.pet.level+". szint · Élet: "+Math.max(0,Math.ceil(pet.hp))+"/"+pet.maxHp+(G.pet.awakened?" · ✨ Felébresztve":""));
+  }
   if(html!==petBarCache){ petBarCache=html; bar.innerHTML=html; }
 }
 function renderSpellbar(){
@@ -1383,13 +1567,58 @@ function openCharacter(){
     "<tr><td>Alapsebzés</td><td colspan='2'>"+Math.round(baseDamage())+"</td></tr>"+
     "<tr><td>Páncél</td><td colspan='2'>"+Math.round(armorVal())+"</td></tr>"+
     "<tr><td>Arany</td><td colspan='2'>🪙 "+p.gold+"</td></tr>"+
-    "<tr><td>Ölések</td><td colspan='2'>"+p.kills+"</td></tr></table>"+
+    "<tr><td>Ölések</td><td colspan='2'>"+p.kills+"</td></tr>"+
+    "<tr><td>Céh</td><td colspan='2'>"+(guildDef()? guildDef().icon+" "+esc(guildDef().name)+" · "+esc(guildDef().trait) : "— még nincs —")+"</td></tr></table>"+
     "<div class='btnrow'><button class='btn ghost' onclick='openRespec()'>🔄 Újraosztás (respec) — 200 arany</button></div></div>"+
     "<div><h3>Varázslatok</h3><p>Képességpont: <b style='color:#ffd34d'>"+p.skillPoints+"</b> (szintlépéskor +1). Fejlesztés 1–5. szintig.</p>"+spellRows+"</div></div>"+
+    guildHtml()+companionsHtml("char")+
     comboHelp());
 }
 function comboHelp(){
   return "<h3>Elemi kombók</h3><p>❄️ Fagy + 🔥 Tűz = 💨 <b>Gőzrobbanás</b> · ❄️ Fagy + ⚡ Villám = 🧊 <b>Szilánk-sokk</b> · 🔥 Tűz + ⚡ Villám = 🔮 <b>Plazmakisülés</b>. Előbb jelöld meg a célpontot az egyik elemmel, majd üsd a másikkal — a kombó bónusz sebzést ad.</p>";
+}
+function guildHtml(){
+  const g=guildDef();
+  if(!g) return "<h3>⚜️ Céh</h3><p>Még nem választottál céhet. <button class='btn' onclick='openGuildChooser()'>Céh választása</button></p>";
+  return "<h3>⚜️ Céh: "+g.icon+" "+esc(g.name)+"</h3><p><b style='color:#ffd34d'>"+esc(g.trait)+"</b> · Bónusz: "+esc(g.bonus)+"<br><span class='small'>"+esc(g.passive)+"</span></p>";
+}
+function companionUpgradeBtns(kind, mode){
+  return "<div class='btnrow'><button class='btn' onclick='companionUpgrade(\""+kind+"\",\"atk\",\""+mode+"\")'>⬆️ Támadás + (300 🪙)</button>"+
+    "<button class='btn' onclick='companionUpgrade(\""+kind+"\",\"hp\",\""+mode+"\")'>⬆️ Élet + (300 🪙)</button>"+
+    "<button class='btn' onclick='companionUpgrade(\""+kind+"\",\"spd\",\""+mode+"\")'>⬆️ Sebesség + (300 🪙)</button></div>";
+}
+function companionsHtml(mode){
+  let h="<h3>🦊 Társak</h3>";
+  // Parazs — always with the hero, in her own slot
+  h+="<div class='shopitem'><div style='font-size:26px'>🦊</div><div class='grow'><b>Parázs, a Tűzróka</b> — kezdő társad (külön társ-hely)<br>"+
+    "<span class='small'>"+G.fox.level+". szint · Támadás: "+foxDamage()+" · Élet: "+foxMaxHp()+" · Fejlesztések — támadás: "+(G.fox.upgradeAtk||0)+", élet: "+(G.fox.upgradeHp||0)+", sebesség: "+(G.fox.upgradeSpd||0)+"<br>"+
+    "Tűz aura: +10% tűzsebzés és égés a közeli ellenségeken. Aktív képesség: Lángcsóva. Követ barlangokba is; ha elesik, 15 mp múlva visszatér.</span></div></div>"+
+    companionUpgradeBtns("fox",mode);
+  // Level-10 pet — separate slot, the fox stays either way
+  if(G.pet){ const cur=PET_TYPES.find(p=>p.id===G.pet.type);
+    h+="<div class='shopitem'><div style='font-size:26px'>"+cur.icon+"</div><div class='grow'><b>"+cur.name+"</b> — Mírától vett társad (második társ-hely)<br>"+
+      "<span class='small'>"+G.pet.level+". szint · Támadás: "+petDamage()+" · Fejlesztések — támadás: "+(G.pet.upgradeAtk||0)+", élet: "+(G.pet.upgradeHp||0)+", sebesség: "+(G.pet.upgradeSpd||0)+(G.pet.awakened?" · ✨ FELÉBRESZTVE":"")+"</span></div></div>"+
+      companionUpgradeBtns("pet",mode);
+  } else {
+    h+="<p class='small'>Második társ-hely: 10. szinttől Míránál vehetsz magad mellé Parázsfarkast, Rúnabaglyot vagy Kőgólemet — Parázs akkor is veled marad, külön helyen.</p>";
+  }
+  return h;
+}
+function companionUpgrade(kind, stat, mode){
+  const data = kind==="fox"? G.fox : G.pet;
+  if(!data) return;
+  if(G.player.gold<300){ toast("300 arany kell a fejlesztéshez."); return; }
+  G.player.gold-=300;
+  if(stat==="atk") data.upgradeAtk=(data.upgradeAtk||0)+1;
+  if(stat==="hp"){ data.upgradeHp=(data.upgradeHp||0)+1;
+    if(kind==="fox"&&W.fox){ W.fox.maxHp=foxMaxHp(); W.fox.hp=Math.min(W.fox.maxHp,W.fox.hp+12); }
+    if(kind==="pet"&&W.pet){ W.pet.maxHp+=12; W.pet.hp+=12; } }
+  if(stat==="spd") data.upgradeSpd=(data.upgradeSpd||0)+1;
+  toast(kind==="fox"? "🦊 Parázs fejlesztve!" : "🐾 Társ fejlesztve!");
+  AudioSys.coin(); saveGame();
+  if(mode==="mira"){ const m=W.world.npcs.find(n=>n.id==="mira"); if(m) openNpc(m); else openCharacter(); }
+  else openCharacter();
+  updateHUD();
 }
 function spendAttr(key){ if(G.player.attrPoints<=0) return; G.player.attrPoints--; G.player.stats[key]++;
   if(key==="vit") W.player.hp=Math.min(maxHp(),W.player.hp+9); if(key==="int") W.player.mp=Math.min(maxMp(),W.player.mp+4);
@@ -1498,16 +1727,20 @@ function openNpc(npc){
   updateHUD();
 }
 function petShopHtml(){
-  if(G.player.level<10) return "<h3>🐾 Társak</h3><p>Míra társakat 10. szinttől ad melléd. Jelenlegi szinted: "+G.player.level+".</p>";
-  let h="<h3>🐾 Válassz társat</h3>";
+  // Parazs, the fire fox, is always manageable here — she has her own companion slot from the start.
+  let h="<h3>🦊 Parázs, a Tűzróka — kezdő társad</h3>"+
+    "<p>Parázs a játék eleje óta veled van, külön társ-helyen — akkor is marad, ha később másik állatot veszel. "+
+    "Szint: "+G.fox.level+" · támadás-fejlesztés: "+(G.fox.upgradeAtk||0)+" · élet: "+(G.fox.upgradeHp||0)+" · sebesség: "+(G.fox.upgradeSpd||0)+"</p>"+
+    companionUpgradeBtns("fox","mira")+
+    "<p class='small'>Parázs veled szintet lép, tűz aurája erősíti a tűzvarázslataidat, aktív képessége a Lángcsóva, követ barlangokba is, és ha elesik, 15 mp múlva visszatér.</p>";
+  if(G.player.level<10){ h+="<h3>🐾 További társak</h3><p>Míra további társakat 10. szinttől ad melléd — Parázs mellé, egy második társ-helyre. Jelenlegi szinted: "+G.player.level+".</p>"; return h; }
+  h+="<h3>🐾 Válassz második társat</h3>";
   if(G.pet){ const cur=PET_TYPES.find(p=>p.id===G.pet.type);
-    h+="<p>Jelenlegi társad: <b>"+cur.icon+" "+cur.name+"</b> · "+G.pet.level+". szint · támadás-fejlesztés: "+(G.pet.upgradeAtk||0)+" · élet: "+(G.pet.upgradeHp||0)+" · sebesség: "+(G.pet.upgradeSpd||0)+
+    h+="<p>Második társad: <b>"+cur.icon+" "+cur.name+"</b> · "+G.pet.level+". szint · támadás-fejlesztés: "+(G.pet.upgradeAtk||0)+" · élet: "+(G.pet.upgradeHp||0)+" · sebesség: "+(G.pet.upgradeSpd||0)+
       (G.pet.awakened?" · ✨ <b>FELÉBRESZTVE</b>":"")+"</p>"+
-      "<div class='btnrow'><button class='btn' onclick='petUpgrade(\"atk\")'>⬆️ Támadás + (300 🪙)</button>"+
-      "<button class='btn' onclick='petUpgrade(\"hp\")'>⬆️ Élet + (300 🪙)</button>"+
-      "<button class='btn' onclick='petUpgrade(\"spd\")'>⬆️ Sebesség + (300 🪙)</button>"+
-      (!G.pet.awakened? "<button class='btn' onclick='petAwaken()'>✨ Awakening (1500 🪙 + 5 rúnakő)</button>":"")+"</div>"+
-      "<p class='small'>A társ passzív aurát ad, 10–16 mp-enként aktív képességet használ, és ha elesik, 15 mp múlva visszatér. Egyszerre egy társ lehet aktív.</p>";
+      companionUpgradeBtns("pet","mira")+
+      (!G.pet.awakened? "<div class='btnrow'><button class='btn' onclick='petAwaken()'>✨ Awakening — második társ (1500 🪙 + 5 rúnakő)</button></div>":"")+
+      "<p class='small'>A második társ passzív aurát ad, 10–16 mp-enként aktív képességet használ, és ha elesik, 15 mp múlva visszatér. Parázs és a második társad egyszerre vannak melletted, külön-külön fejleszthetők.</p>";
   }
   for(const t of PET_TYPES){
     const owned=G.pet&&G.pet.type===t.id;
@@ -1521,7 +1754,7 @@ function buyPet(id){
   if(G.player.gold<t.price){ toast("Nincs elég aranyad ("+t.price+" 🪙 kell)."); return; }
   G.player.gold-=t.price;
   G.pet={type:id, level:Math.max(1,G.player.level-2), xp:0, awakened:false, upgradeAtk:0, upgradeHp:0, upgradeSpd:0};
-  spawnPet(); toast("🐾 Új társad: "+t.name+"!"); AudioSys.levelup();
+  spawnPet(); toast("🐾 Új második társad: "+t.name+"! Parázs is veled marad, külön társ-helyen."); AudioSys.levelup();
   openNpc(W.world.npcs.find(n=>n.id==="mira")); updateHUD(); saveGame();
 }
 function petUpgrade(kind){
@@ -1637,6 +1870,7 @@ function importSave(){
     G=migrateSave(obj); saveGame();
     closePanel(); startChapter(false);
     toast("📥 Mentés importálva! Jó játékot, "+G.player.level+". szintű varázsló.");
+    if(!G.guild){ pendingPrologue=false; openGuildChooser(); toast("🦊 Parázs, a Tűzróka mostantól veled tart!"); }
   }catch(e){ toast("⚠️ Érvénytelen mentéskód."); }
 }
 function wipeSave(){
@@ -1699,6 +1933,7 @@ function startChapter(keepPosition){
   if(keepPosition&&hadW&&G.chapterChangedFlag){ W.player.x=world.camp.x; W.player.y=world.camp.y; G.chapterChangedFlag=false; }
   W.player.hp=maxHp(); W.player.mp=maxMp();
   spawnEnemiesFromCamps();
+  spawnFox();
   spawnPet();
   // Spawn boss if current quest step is a boss fight of this chapter
   const q=currentQuest();
@@ -1758,6 +1993,33 @@ $("btnInv").addEventListener("click",()=>openInventory());
 $("btnMap").addEventListener("click",()=>openMap());
 $("btnPause").addEventListener("click",()=>openPause());
 document.addEventListener("pointerdown",()=>AudioSys.init(),{once:false});
+// ---------- Guild choice & prologue ----------
+let pendingPrologue=false;
+function openGuildChooser(){
+  const cards=GUILDS.map(g=>
+    "<div class='epicard'><h3>"+g.icon+" "+esc(g.name)+"</h3>"+
+    "<p><b style='color:#ffd34d'>Tulajdonság: "+esc(g.trait)+"</b> · <b>Bónusz: "+esc(g.bonus)+"</b></p>"+
+    "<p>"+esc(g.desc)+"</p><p class='small'>"+esc(g.passive)+"</p>"+
+    "<div class='btnrow'><button class='btn' onclick='chooseGuild(\""+g.id+"\")'>⚜️ Csatlakozom: "+esc(g.name)+"</button></div></div>").join("");
+  openPanel("<h2>⚜️ Válassz céhet!</h2><div class='sub'>Minden céh egy emberi tulajdonságot képvisel, és kezdő bónuszt meg egy passzív képességet ad. A választásod végleges — a céhed a Karakter panelben is látszik majd.</div>"+cards);
+}
+function chooseGuild(id){
+  const g=GUILDS.find(x=>x.id===id); if(!g) return;
+  G.guild=id; saveGame();
+  AudioSys.levelup();
+  if(W&&W.player){ W.player.hp=Math.min(W.player.hp,maxHp()); W.player.mp=Math.min(W.player.mp,maxMp()); }
+  if(pendingPrologue){ pendingPrologue=false; showPrologue(); }
+  else { closePanel(); toast("⚜️ Céhbe léptél: "+g.name+" — "+g.trait+". Bónusz: "+g.bonus); }
+  updateHUD();
+}
+function showPrologue(){
+  openPanel(panelHead("🌅 Prológus — Égi jel")+
+    "<div class='dialogue'>Azon az éjjelen, amikor a varázslórend kihalt, égi jel ragyogott fel a Kies Puszta felett. A rend utolsó élő leszármazottja négy kézzel született — te vagy az.</div>"+
+    "<div class='dialogue' style='margin-top:8px'>A jel éjszakáján egy apró, lángszőrű tűzróka is előbukkant a hamuból, és azóta sem tágít mellőled. <b>Parázs, a Tűzróka</b> mostantól a társad: veled szintet lép, tűz aurája erősíti a tűzvarázslataidat, Lángcsóva képessége pedig köré gyűjti a lángokat. Ha elesik, 15 másodperc múlva visszatér. Fejleszteni Míránál és a Karakter panelen tudod.</div>"+
+    "<div class='dialogue' style='margin-top:8px'>A Menedéktáborban Aldrik, a nevelőapád vár. Beszélj vele — és vigyázz: Malakor, a Dimenzió Hírnöke már a pusztát járja.</div>"+
+    "<div class='btnrow'><button class='btn' onclick='closePanel()'>🦊 Indulás Parázssal!</button><button class='btn ghost' onclick='closePanel()'>Prológus kihagyása</button></div>");
+  toast("🦊 Parázs, a Tűzróka csatlakozott hozzád!");
+}
 // ---------- Start screen ----------
 function renderStart(){
   const box=$("startBtns");
@@ -1778,13 +2040,20 @@ function doNewGame(){
   G=defaultSave(); AudioSys.init(); AudioSys.muted=false;
   G.player.x=600; G.player.y=CHAPTERS[0].size-700;
   saveGame(); startChapter(false);
-  toast("🌅 Égi jel ragyog a Kies Puszta felett. Beszélj Aldrikkal a táborban!");
+  pendingPrologue=true;
+  openGuildChooser(); // new games start with a guild choice; the prologue (and Parazs joining) follows it
 }
 function continueGame(){
   G=loadGame()||defaultSave();
   AudioSys.init(); AudioSys.muted=G.settings.muted;
+  const hadGuild=!!G.guild;
   startChapter(false);
   toast("Üdv újra, "+G.player.level+". szintű varázsló!");
+  if(!hadGuild){ // migrated old save: choose a guild on first load; Parazs appears automatically
+    pendingPrologue=false;
+    openGuildChooser();
+    toast("🦊 Parázs, a Tűzróka mostantól veled tart!");
+  }
 }
 // Prologue (skippable) shown on very first new game is folded into Aldrik's dialogue.
 // Boot
